@@ -1,0 +1,7 @@
+---
+name: sync-check
+description: Isolated mskills synchronization test fixture.
+---
+# Synchronization check
+
+This test fixture verifies private repository synchronization.
