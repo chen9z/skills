@@ -48,7 +48,7 @@ hc <subcmd> --help    # 核对 hc 具体子命令参数
 | `codex` | `hc run --bg --name <role> --cwd <dir> -- codex --no-daemon --dangerously-bypass-hook-trust --dangerously-bypass-approvals-and-sandbox -m <id> -c model_reasoning_effort="<lvl>" -c features.memories=false -c check_for_update_on_startup=false "<brief>"` | **必加 `--no-daemon`**、禁更新提示与 hook 信任弹窗；禁用 `codex exec` |
 
 ### 角色配置文件
-- **查找顺序**：项目级 `.pstack/herdr-app.md` → 用户级 `~/.config/pstack/herdr-app.md`（`/pstack setup` 默认写入路径）。
+- **查找顺序**：项目级 `.pstack/models.md` → 技能内置 [`../models.md`](../models.md)（`<pstack-dir>/models.md`，随 skills 仓库同步，也是 `/pstack setup` 默认更新路径）。
 - **语法**：`template:<name>`、`<cli>:<model>@<effort>[on=<machine>]` 或 `inherit-parent` / `auto`。
 - **推荐默认映射示例**（贴合本机 `pi` Opus 5.5 + `agy` Neon + `codex` Astra）：
   ```markdown

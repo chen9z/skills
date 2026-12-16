@@ -19,7 +19,7 @@ Infer the need from the message and the conversation. A named situation, such as
 Check the state that changes the answer, and mention it only when it does:
 
 - The runtime environment guide lives in [`../env/herdr-app.md`](../env/herdr-app.md) (Herdr `hc` orchestration for `pi`, `agy`, and `codex`).
-- No `.pstack/herdr-app.md` or `~/.config/pstack/herdr-app.md` means `/pstack setup` hasn't run yet, so every role uses capability-tier defaults.
+- Default role routing lives in [`../models.md`](../models.md) (overridden per project by `.pstack/models.md` if present).
 - No `verify-*` skill or other app harness in the project means agents have no scripted way to drive the app. Mention `/pstack create-verification-skill` when the question is about proving a change works.
 - No formal verification skill in the project means no property is checked past what tests reach. Mention `/pstack create-formal-verification-skill` when the question is about a race, an invariant, or another case tests rarely hit. When one exists and the code it covers changed after the commit it records as last in sync, mention `/pstack maintain-formal-verification-skill` if the question touches that code.
 
@@ -28,7 +28,7 @@ When the model config for the active `env` is missing and it matters (new user, 
 ## Get set up
 
 1. Check [`../env/herdr-app.md`](../env/herdr-app.md) for Herdr `hc` orchestration rules across `pi`, `agy`, `codex`, and local templates.
-2. Run [`/pstack setup`](./setup.md). It detects local `hc templates` and installed `pi`/`agy`/`codex` models, asks for a reasoning budget, maps a runner to each role, and writes `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md`). Then it optionally offers `/pstack create-verification-skill` and `/pstack create-formal-verification-skill`.
+2. Run [`/pstack setup`](./setup.md) if you want to adjust [`../models.md`](../models.md) (or create a project-local `.pstack/models.md`). It detects local `hc templates` and installed `pi`/`agy`/`codex` models, asks for a reasoning budget, and updates the role mapping. Then it optionally offers `/pstack create-verification-skill` and `/pstack create-formal-verification-skill`.
 3. Start a real task with `/pstack`, supplying a goal and a check that can pass or fail.
 
 Offer to word their first prompt with them, per [`../references/prompting.md`](../references/prompting.md).
@@ -125,7 +125,7 @@ Principles are one-rule skills that `/pstack` indexes inline and reads in full w
 |---|---|
 | Wrong subagent tool or model format was used | Make sure [`../env/herdr-app.md`](../env/herdr-app.md) was read before spawning subagents. |
 | A question got treated as the next step of the last task | Start the message with "new task", or say the turn doesn't need the mode. |
-| A new model choice had no effect | Verify `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md` if present, which takes precedence). |
+| A new model choice had no effect | Verify [`../models.md`](../models.md) (or `.pstack/models.md` if present, which takes precedence). |
 | Runs cost more than expected | Rerun `/pstack setup` with a smaller budget (`medium` or `small`) or fewer panel runners. |
 | Parallel agents overwrote each other | Give each agent its own git worktree (`cwd`) or isolated branch per [`../env/herdr-app.md`](../env/herdr-app.md). |
 | An unattended run moved but finished nothing | Define done as an executable predicate that passes or fails, never a duration. |

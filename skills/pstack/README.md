@@ -8,7 +8,7 @@
 
 经 `mskills` 同步至 `~/.agents/skills/pstack` 和 `~/.claude/skills/pstack` 后，在 Herdr 的 `pi`（`/skill:pstack ...`）、`agy`（`/pstack ...`）或 `codex`（`$pstack ...`）中直接调用：
 
-- **首次配置角色与模型/模板映射**（写入 `~/.config/pstack/herdr-app.md`）：
+- **调整角色与模型/模板映射**（默认已预置在 [`models.md`](./models.md)，可随仓库同步）：
   ```text
   /pstack setup
   ```
@@ -39,6 +39,7 @@
 ```text
 pstack/
 ├── SKILL.md                      # 唯一技能入口：命令路由、Poteto Mode 核心规范
+├── models.md                     # 默认角色 → 模板/模型映射表（随 skills 仓库同步）
 ├── README.md                     # 中文使用与结构说明
 ├── LICENSE / NOTICE.md           # 上游 MIT 许可证及第三方归属声明
 ├── agents/

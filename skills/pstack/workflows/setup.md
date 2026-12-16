@@ -1,6 +1,6 @@
 # Setup pstack
 
-Write the Herdr role configuration file (`~/.config/pstack/herdr-app.md` by default, or `.pstack/herdr-app.md` for a project-local override) that sets pstack's template, CLI, model, and reasoning effort per role.
+Write the Herdr role configuration file ([`../models.md`](../models.md) inside `<pstack-dir>` by default so it syncs with the skills repo, or `.pstack/models.md` for a project-local override) that sets pstack's template, CLI, model, and reasoning effort per role.
 
 ## Steps
 
@@ -12,7 +12,7 @@ Format each concrete runner spec in `../env/herdr-app.md` syntax (`template:<nam
 
 ### 2. Load current state
 
-Check `.pstack/herdr-app.md` (when updating an existing project-local config or when the user asked for project-scoped config) and `~/.config/pstack/herdr-app.md`. If the target config file already exists, read its `# budget` line and role values as the current choices. Drop any line whose role name is not one of the nine standard roles in step 5, and tell the user which retired lines were dropped.
+Check `.pstack/models.md` (when updating an existing project-local config or when the user asked for project-scoped config) and [`../models.md`](../models.md). If the target config file already exists, read its `# budget` line and role values as the current choices. Drop any line whose role name is not one of the nine standard roles in step 5, and tell the user which retired lines were dropped.
 
 ### 3. Budget, map, and confirm
 
@@ -31,7 +31,7 @@ Check `.pstack/herdr-app.md` (when updating an existing project-local config or 
 
 Clamp every runner's reasoning effort to `xhigh` at most, and if a chosen model's supported reasoning levels do not include the target level, pick the highest supported level at or below the target (or omit the reasoning token when the model exposes no configurable reasoning levels).
 
-**(c) Show the roles and confirm.** Present the complete nine-role table, flagging any entry that could not be matched from the detected catalog. Ask whether to accept as-is or customize specific roles (offering detected templates/runners at `<= xhigh` plus `inherit-parent` and `auto`, and allowing user-level `~/.config/pstack/herdr-app.md` vs project-local `.pstack/herdr-app.md` placement).
+**(c) Show the roles and confirm.** Present the complete nine-role table, flagging any entry that could not be matched from the detected catalog. Ask whether to accept as-is or customize specific roles (offering detected templates/runners at `<= xhigh` plus `inherit-parent` and `auto`, and allowing skill-level `<pstack-dir>/models.md` vs project-local `.pstack/models.md` placement).
 
 ### 4. Validate
 
@@ -39,7 +39,7 @@ Every non-alias runner spec must exist in the detected catalog (`hc templates` o
 
 ### 5. Write the configuration file
 
-Write `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md` when project-scoped, creating parent directories as needed) idempotently by overwriting the whole file:
+Write `<pstack-dir>/models.md` (or `.pstack/models.md` when project-scoped, creating parent directories as needed) idempotently by overwriting the whole file:
 
 ```markdown
 # pstack model configuration (Herdr: pi / agy / codex). One line per role.

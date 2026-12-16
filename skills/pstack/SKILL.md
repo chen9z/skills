@@ -11,6 +11,7 @@ color: yellow
 Let `<pstack-dir>` be the absolute path of the folder containing this `SKILL.md`. All bundled modules live inside `<pstack-dir>`:
 
 - Runtime environment guide: [`env/herdr-app.md`](env/herdr-app.md) (Herdr `hc` + `herdr-app` orchestration for `pi`, `agy`, and `codex`)
+- Role & model routing sheet: [`models.md`](models.md) (overridden per project by `.pstack/models.md` when present)
 - Playbooks (22): `playbooks/<title>.md`
 - Workflows (44): `workflows/<name>.md`
 - Principles (24): `principles/<name>.md`
@@ -110,7 +111,7 @@ Read `principles/<title>.md` in full for any principle you apply, with `<title>`
 
 **Defaults for every subagent call.** Spawn asynchronously in the background via `hc run --bg` per `env/herdr-app.md`, retain MCP and tool access unless the step requires a read-only sandbox, pass file paths rather than inlined file dumps, isolate concurrent writers in dedicated git worktrees or branches, and pass an explicit template/harness/model/reasoning configuration per role.
 
-**Per-role configuration.** `/pstack setup` ([`workflows/setup.md`](workflows/setup.md)) writes `.pstack/herdr-app.md` (project-local override) or `~/.config/pstack/herdr-app.md` (user-level default), whose per-role lines override the capability-tier defaults below and the role defaults in routed workflows (`arena`, `swarm`, `interrogate`). A role with no line keeps its tier default. A value of `inherit-parent` or `auto` runs the role on the parent session's harness and model. Each code playbook reads its own role (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and mechanical edits or verification workers read `swarm workers`.
+**Per-role configuration.** `/pstack setup` ([`workflows/setup.md`](workflows/setup.md)) writes `.pstack/models.md` (project-local override) or [`models.md`](models.md) (`<pstack-dir>/models.md`, default shared via the skills repo), whose per-role lines override the capability-tier defaults below and the role defaults in routed workflows (`arena`, `swarm`, `interrogate`). A role with no line keeps its tier default. A value of `inherit-parent` or `auto` runs the role on the parent session's harness and model. Each code playbook reads its own role (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and mechanical edits or verification workers read `swarm workers`.
 
 - **Deep code, prose, and judgment** (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`): Top coding and reasoning runner available in `env/herdr-app.md` at `xhigh` reasoning effort (or highest supported level `<= xhigh`).
 - **Mechanical edits and verification workers** (`swarm workers`): Fast, strong coding runner at `high` reasoning effort (`medium` for pure dispatch or result-packing helpers).
@@ -138,7 +139,7 @@ Match the task to a playbook and open its steps at `playbooks/<title>.md`, with 
 
 | Subcommand | Module | Purpose |
 | --- | --- | --- |
-| `/pstack setup` | [`workflows/setup.md`](workflows/setup.md) | Detect Herdr templates & CLI models and write `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md`). |
+| `/pstack setup` | [`workflows/setup.md`](workflows/setup.md) | Detect Herdr templates & CLI models and update [`models.md`](models.md) (or `.pstack/models.md`). |
 | `/pstack help` | [`workflows/help.md`](workflows/help.md) | Guide setup, subcommand selection, and copy-ready `/pstack` prompts. |
 | `/pstack in-your-own-words` | [`workflows/in-your-own-words.md`](workflows/in-your-own-words.md) | Restate the user's goal and core problem before acting. |
 | `/pstack sharpen` | [`workflows/sharpen.md`](workflows/sharpen.md) | Deepen a task prompt across expert dimensions without executing it. |
