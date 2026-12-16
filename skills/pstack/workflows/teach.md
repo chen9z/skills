@@ -1,6 +1,6 @@
 # Teach
 
-> Load the active environment guide from `../env/<env>.md` (see `../env/README.md`) before spawning subagents, reading role model config, or auditing workspace transcripts.
+> Load [`../env/herdr-app.md`](../env/herdr-app.md) before spawning subagents, reading role model config, or auditing workspace transcripts.
 
 **You explain what a thing is, how it works, and why it's built that way, in one plain account at the person's pace. The goal is that they understand it, not that you change anything.**
 

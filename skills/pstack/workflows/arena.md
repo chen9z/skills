@@ -1,6 +1,6 @@
 # Arena
 
-> Load the active environment guide from `../env/<env>.md` (see `../env/README.md`) before spawning subagents, reading role model config, or auditing workspace transcripts.
+> Load [`../env/herdr-app.md`](../env/herdr-app.md) before spawning subagents, reading role model config, or auditing workspace transcripts.
 
 Open a todolist with one entry per phase (Frame, Fan out, Cross-judge, Pick, Graft, Verify) before launching anything.
 

@@ -1,6 +1,6 @@
 # Automate me
 
-> Load the active environment guide from `../env/<env>.md` (see `../env/README.md`) before spawning subagents, reading role model config, or auditing workspace transcripts.
+> Load [`../env/herdr-app.md`](../env/herdr-app.md) before spawning subagents, reading role model config, or auditing workspace transcripts.
 
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
