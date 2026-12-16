@@ -1,6 +1,6 @@
 ---
 name: pstack
-description: "Unified engineering workflow and verification suite (/pstack) consolidated from michael-denyer/pstack-claude (v0.9.188). Defaults to poteto-mode (prompts for env first, loads env/<env>.md, matches 22 playbooks, orchestrates multi-model subagents, and enforces live verification), and routes /pstack <subcommand> across 44 specialized workflows (setup, help, how, why, teach, architect, arena, swarm, interrogate, thermos, deslop, babysit, fix-ci, fix-merge-conflicts, get-pr-comments, make-pr-easy-to-review, no-comments, unslop, ketchup, recall, reflect, blast-radius, statechart, figure-it-out, etc.) and 24 engineering principles."
+description: "Unified engineering workflow and verification suite (/pstack) consolidated from michael-denyer/pstack-claude (v0.9.188) for Herdr (pi / agy / codex). Defaults to poteto-mode (loads env/herdr-app.md directly without asking, matches 22 playbooks, orchestrates multi-model subagents via hc, and enforces live verification), and routes /pstack <subcommand> across 44 specialized workflows (setup, help, how, why, teach, architect, arena, swarm, interrogate, thermos, deslop, babysit, fix-ci, fix-merge-conflicts, get-pr-comments, make-pr-easy-to-review, no-comments, unslop, ketchup, recall, reflect, blast-radius, statechart, figure-it-out, etc.) and 24 engineering principles."
 disable-model-invocation: true
 icon: crown
 color: yellow
@@ -10,37 +10,26 @@ color: yellow
 
 Let `<pstack-dir>` be the absolute path of the folder containing this `SKILL.md`. All bundled modules live inside `<pstack-dir>`:
 
-- Environment adapters: `env/README.md` and `env/<env>.md` (`herdr-app`, `pi`, `antigravity`, `codex`, `claude-code`, `zeron`)
+- Runtime environment guide: [`env/herdr-app.md`](env/herdr-app.md) (Herdr `hc` + `herdr-app` orchestration for `pi`, `agy`, and `codex`)
 - Playbooks (22): `playbooks/<title>.md`
 - Workflows (44): `workflows/<name>.md`
 - Principles (24): `principles/<name>.md`
 - Role & style references: `references/` (`worker.md`, `delegate.md`, `comment-sicko.md`, `thermo-nuclear-review-subagent.md`, `thermo-nuclear-code-quality-review-subagent.md`, `review-bot-triage.md`, `merge-safety.md`, `resume-storage.md`, `cloud-session-pr-reads.md`, `prompting.md`, `recipes.md`, `typescript-patterns.md`, `statechart-render.md`, `decision-log-template.tsv`, `feature-map-example/`)
 - Executable tools: `scripts/` (`watch-pr/watch-pr`, `watch-pr/ship-pr`, `worktree-audit.mjs`, `resume.mjs`, `codex-session-effort.mjs`, `log-decision.sh`, `reflect/find-transcript.mjs`, `reflect/index-transcript.mjs`, `statechart/statechart`)
 
-Do not load all files upfront. Read only the active `env/<env>.md` and the specific playbook, workflow, or principle files needed for the current step.
+Do not load all files upfront. Read [`env/herdr-app.md`](env/herdr-app.md) once per session when orchestrating subagents, role configs, or transcripts, plus only the specific playbook, workflow, or principle files needed for the current step.
 
 ---
 
 ## Command routing (`/pstack ...`)
 
-Parse the arguments after `/pstack` (after stripping any leading `env=<name>` or `env:<name>` token):
+Parse the arguments after `/pstack`:
 
 1. **`/pstack help [question]`** (or `poteto-help`) → Read [`workflows/help.md`](workflows/help.md) and answer the question without starting task execution.
-2. **`/pstack setup [args]`** (or `setup-pstack`) → Resolve `env` via Step 0 below, then read and follow [`workflows/setup.md`](workflows/setup.md).
-3. **`/pstack <workflow> [args]`** where the leading token matches a workflow in `workflows/<workflow>.md` (listed in the Bundled Workflows table below) → If that workflow spawns subagents, reads per-role model config, or reads session transcripts (`arena`, `automate-me`, `babysit`, `figure-it-out`, `how`, `interrogate`, `maintain-verification-skill`, `no-comments`, `recall`, `reflect`, `show-me-your-work`, `swarm`, `teach`, `thermos`), resolve `env` via Step 0 first; then read `workflows/<workflow>.md` and execute it on `[args]`.
+2. **`/pstack setup [args]`** (or `setup-pstack`) → Read [`env/herdr-app.md`](env/herdr-app.md), then read and follow [`workflows/setup.md`](workflows/setup.md).
+3. **`/pstack <workflow> [args]`** where the leading token matches a workflow in `workflows/<workflow>.md` (listed in the Bundled Workflows table below) → If that workflow spawns subagents, reads per-role model config, or reads session transcripts (`arena`, `automate-me`, `babysit`, `figure-it-out`, `how`, `interrogate`, `maintain-verification-skill`, `no-comments`, `recall`, `reflect`, `show-me-your-work`, `swarm`, `teach`, `thermos`), read [`env/herdr-app.md`](env/herdr-app.md) first; then read `workflows/<workflow>.md` and execute it on `[args]`.
 4. **`/pstack principle-<name> [args]`** or **`/pstack principle <name> [args]`** → Read `principles/<name>.md` and apply that principle to `[args]`.
-5. **Default — Poteto Mode (`/pstack <task>`, `/pstack mode <task>`, `/pstack poteto-mode <task>`, or bare `/pstack`)** → Run **Poteto Mode** defined in the sections below, starting with **Step 0**.
-
----
-
-## Step 0: Input `env` and load the environment guide
-
-Before matching a playbook, creating a task checklist, or spawning any subagent, resolve the active runtime environment (`env`):
-
-1. **Check whether `env` is already known.** Look for an explicit `env` in the user's message (such as `env=herdr-app`, `env=pi`, or naming the environment), an `env` already selected earlier in this conversation session, or an active `<pstack-dir>/env/<env>.md` path handed down in a parent coordinator's delegate kickoff brief.
-2. **Prompt for `env` first when missing.** In a root session where `env` has not been provided, inspect `env/*.md` (excluding `README.md`) to list available environment adapters (`herdr-app`, `pi`, `antigravity`, `codex`, `claude-code`, `zeron`), plus `generic` for runtimes without a dedicated adapter file. Ask the user to input or select `env` first (using the runtime's structured multiple-choice question tool if available, otherwise a concise prompt in chat), and **stop and wait for their `env` input** before executing task steps.
-3. **Load the matching environment guide.** Read [`env/README.md`](env/README.md) and `env/<env>.md` in full (or follow the `generic` baseline in `env/README.md` when `env` is `generic`). If the supplied `env` name has no matching `env/<env>.md` file, list the available environments under `env/` and ask again. Keep the chosen `env` active for subsequent `/pstack` turns in this session unless the user overrides it.
-4. **Propagate `env` to every child agent.** Put both `<pstack-dir>` and `<pstack-dir>/env/<env>.md` in every subagent kickoff brief so child agents inherit the environment contract directly and never prompt the human for `env`.
+5. **Default — Poteto Mode (`/pstack <task>`, `/pstack mode <task>`, `/pstack poteto-mode <task>`, or bare `/pstack`)** → Read [`env/herdr-app.md`](env/herdr-app.md) once if not yet loaded in this session, then immediately run **Poteto Mode** defined below (do not pause to ask the user for an environment name).
 
 ---
 
@@ -50,8 +39,8 @@ The Principles section below grounds every trigger. In your reply, name each pri
 
 The remaining triggers live only here:
 
-- First message after `env` is loaded → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any subagent or delegated worker → the first line of its kickoff is `Read <pstack-dir>/references/worker.md and <pstack-dir>/env/<env>.md before anything else.`. The operator's rules live in on-demand files, so they reach another agent no other way. For playbook code or helper delegates, also instruct them to read `<pstack-dir>/references/delegate.md` and `<pstack-dir>/SKILL.md` in full before working. Keep the rest of the kickoff to the goal and the task.
+- First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
+- Starting any subagent or delegated worker → the first line of its kickoff is `Read <pstack-dir>/references/worker.md and <pstack-dir>/env/herdr-app.md before anything else.`. The operator's rules live in on-demand files, so they reach another agent no other way. For playbook code or helper delegates, also instruct them to read `<pstack-dir>/references/delegate.md` and `<pstack-dir>/SKILL.md` in full before working. Keep the rest of the kickoff to the goal and the task.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → [`workflows/architect.md`](workflows/architect.md). Fan-out → [`workflows/swarm.md`](workflows/swarm.md). Bakeoff → [`workflows/arena.md`](workflows/arena.md). Contested design → [`workflows/interrogate.md`](workflows/interrogate.md). Combined security + code-quality deep audit → [`workflows/thermos.md`](workflows/thermos.md).
 - Prose, your reply included → [`workflows/unslop.md`](workflows/unslop.md). Docs, PR descriptions, commit messages → [`workflows/technical-writing.md`](workflows/technical-writing.md).
@@ -117,15 +106,15 @@ Read `principles/<title>.md` in full for any principle you apply, with `<title>`
 
 ## Subagents
 
-**Delegate playbook slices with [`references/delegate.md`](references/delegate.md).** The session that receives `/pstack` runs the playbook itself. Any subagent you spawn directly inside a playbook step reads `references/worker.md`, the active `env/<env>.md`, `references/delegate.md`, and this `SKILL.md` in full before working. Routed workflows (`arena`, `interrogate`, `swarm`, `how`, `no-comments`, `thermos`) define their own worker briefs and read/write permissions; follow them. When the active environment enforces single-level delegation and this session is already a child subagent (see `env/<env>.md`), execute the assigned work directly with the same verification discipline instead of spawning nested children.
+**Delegate playbook slices with [`references/delegate.md`](references/delegate.md).** The session that receives `/pstack` runs the playbook itself. Any subagent you spawn directly inside a playbook step reads `references/worker.md`, `env/herdr-app.md`, `references/delegate.md`, and this `SKILL.md` in full before working. Routed workflows (`arena`, `interrogate`, `swarm`, `how`, `no-comments`, `thermos`) define their own worker briefs and read/write permissions; follow them. Because Herdr enforces single-level delegation (`env/herdr-app.md`), when this session is already a child subagent, execute the assigned work directly with the same verification discipline instead of spawning nested children.
 
-**Defaults for every subagent call.** Spawn asynchronously in the background per `env/<env>.md`, retain MCP and tool access unless the step requires a read-only sandbox, pass file paths rather than inlined file dumps, isolate concurrent writers in dedicated git worktrees or cloud/remote sandboxes, and pass an explicit harness/model/reasoning configuration per role.
+**Defaults for every subagent call.** Spawn asynchronously in the background via `hc run --bg` per `env/herdr-app.md`, retain MCP and tool access unless the step requires a read-only sandbox, pass file paths rather than inlined file dumps, isolate concurrent writers in dedicated git worktrees or branches, and pass an explicit template/harness/model/reasoning configuration per role.
 
-**Per-role configuration.** `/pstack setup` ([`workflows/setup.md`](workflows/setup.md)) writes `.pstack/<env>.md` (project-local override) or `~/.config/pstack/<env>.md` (user-level default), whose per-role lines override the capability-tier defaults below and the role defaults in routed workflows (`arena`, `swarm`, `interrogate`). A role with no line keeps its tier default. A value of `inherit-parent` or `auto` runs the role on the parent session's harness and model. Each code playbook reads its own role (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and mechanical edits or verification workers read `swarm workers`.
+**Per-role configuration.** `/pstack setup` ([`workflows/setup.md`](workflows/setup.md)) writes `.pstack/herdr-app.md` (project-local override) or `~/.config/pstack/herdr-app.md` (user-level default), whose per-role lines override the capability-tier defaults below and the role defaults in routed workflows (`arena`, `swarm`, `interrogate`). A role with no line keeps its tier default. A value of `inherit-parent` or `auto` runs the role on the parent session's harness and model. Each code playbook reads its own role (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and mechanical edits or verification workers read `swarm workers`.
 
-- **Deep code, prose, and judgment** (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`): Top coding and reasoning runner available in `env/<env>.md` at `xhigh` reasoning effort (or highest supported level `<= xhigh`).
+- **Deep code, prose, and judgment** (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`): Top coding and reasoning runner available in `env/herdr-app.md` at `xhigh` reasoning effort (or highest supported level `<= xhigh`).
 - **Mechanical edits and verification workers** (`swarm workers`): Fast, strong coding runner at `high` reasoning effort (`medium` for pure dispatch or result-packing helpers).
-- **Diverse review and design panels** (`arena runners`, `interrogate reviewers`, `arena cross-judge pool`): 2 to 3 strong runners spanning distinct model families or vendors (and distinct connected harnesses where `env/<env>.md` supports multi-harness delegation), at `high` to `xhigh` reasoning effort. Reserve heavyweight/slowest frontier models outside panels for tasks where the user explicitly names them or after two primary-tier runs of the same brief fail verification.
+- **Diverse review and design panels** (`arena runners`, `interrogate reviewers`, `arena cross-judge pool`): 2 to 3 strong runners spanning distinct model families or vendors across `pi` / `agy` / `codex` (or local `hc` templates like `template:sage` and `template:elder`), at `medium` to `xhigh` reasoning effort. Reserve heavyweight/slowest frontier models outside panels for tasks where the user explicitly names them or after two primary-tier runs of the same brief fail verification.
 
 **Match reasoning effort to the job.** Start from the role's configured runner or tier default, keep its harness and model family, and adjust reasoning effort on the ladder `xhigh` > `high` > `medium` > `low` (never above `xhigh`). Panel seats keep their listed effort. Raise any other role one step up to `xhigh` for the hardest or subtlest work, lower it one step for routine judgment, and lower it two steps for mechanical work. Verification runs on the `swarm workers` runner (`high` by default). If the runtime rejects a harness/model/reasoning combination, never pass that invalid combination again: fall back to the role's configured default, then the nearest valid model/effort in the same family from the environment's catalog, then `inherit-parent`, and state the fallback.
 
@@ -139,7 +128,7 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 ## Playbooks
 
-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the environment's task checklist / todo tool first (or maintain the checklist inline in your replies if none exists, per `env/<env>.md`). Large, cross-cutting, or unattended work, or a task no playbook fits, routes to [`workflows/figure-it-out.md`](workflows/figure-it-out.md).
+Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the host CLI's task checklist / todo tool first (or maintain the checklist inline in your replies if none exists, per `env/herdr-app.md`). Large, cross-cutting, or unattended work, or a task no playbook fits, routes to [`workflows/figure-it-out.md`](workflows/figure-it-out.md).
 
 `investigation`, `bug-fix`, `perf-issue`, `hillclimb`, `runtime-forensics`, `trace-forensics`, `feature`, `refactoring`, `prototype`, `visual-parity`, `authoring-a-skill`, `eval`, `babysit`, `shipping`, `autonomous-run`, `autopilot-full`, `autopilot-stack`, `session-pickup`, `pause-safely`, `multi-phase-plan`, `worktree-cleanup`, `opening-a-pr`.
 
@@ -149,7 +138,7 @@ Match the task to a playbook and open its steps at `playbooks/<title>.md`, with 
 
 | Subcommand | Module | Purpose |
 | --- | --- | --- |
-| `/pstack setup` | [`workflows/setup.md`](workflows/setup.md) | Detect harnesses/models for `env` and write `~/.config/pstack/<env>.md` (or `.pstack/<env>.md`). |
+| `/pstack setup` | [`workflows/setup.md`](workflows/setup.md) | Detect Herdr templates & CLI models and write `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md`). |
 | `/pstack help` | [`workflows/help.md`](workflows/help.md) | Guide setup, subcommand selection, and copy-ready `/pstack` prompts. |
 | `/pstack in-your-own-words` | [`workflows/in-your-own-words.md`](workflows/in-your-own-words.md) | Restate the user's goal and core problem before acting. |
 | `/pstack sharpen` | [`workflows/sharpen.md`](workflows/sharpen.md) | Deepen a task prompt across expert dimensions without executing it. |

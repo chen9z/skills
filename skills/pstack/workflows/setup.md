@@ -1,26 +1,18 @@
 # Setup pstack
 
-Write the per-environment role configuration file (`~/.config/pstack/<env>.md` by default, or `.pstack/<env>.md` for a project-local override) that sets pstack's harness, model, and reasoning effort per role.
+Write the Herdr role configuration file (`~/.config/pstack/herdr-app.md` by default, or `.pstack/herdr-app.md` for a project-local override) that sets pstack's template, CLI, model, and reasoning effort per role.
 
 ## Steps
 
-### 0. Select the environment
+### 1. Detect available templates, CLIs, models, and reasoning levels
 
-Inspect `../env/*.md` (excluding `README.md`) to list available environment adapters (such as `zeron`), plus `generic` for runtimes without a dedicated adapter. If the user has not already named `env` in their request, ask which `env` to configure first (using the runtime's structured multiple-choice question tool when available, otherwise plain text) and wait for the answer. Read `../env/README.md` and `../env/<env>.md` in full before proceeding.
+Read [`../env/herdr-app.md`](../env/herdr-app.md) in full and follow its discovery commands (`hc templates`, `pi --list-models`, `agy models`, `~/.codex/config.toml` / `models_cache.json`, `hc machine ls`).
 
-### 1. Detect available harnesses, models, and reasoning levels
-
-Follow the discovery instructions in `../env/<env>.md`:
-
-- In multi-harness environments (such as Zeron), enumerate connected harnesses first, then enumerate the available models and supported reasoning levels for each connected harness, formatting each concrete runner spec in the syntax `../env/<env>.md` defines (for example `<harness>:<model>@<reasoning>` in Zeron).
-- In single-harness environments, enumerate the model identifiers and reasoning/effort levels that subagent spawning accepts.
-- If automatic discovery is unavailable, ask the user to list the harnesses/models they want to use.
-
-Never write an unverified runner spec. The aliases `inherit-parent` and `auto` are always valid.
+Format each concrete runner spec in `../env/herdr-app.md` syntax (`template:<name>`, `<cli>:<model>@<effort>[on=<machine>]`, or `inherit-parent` / `auto`). Never write an unverified runner spec.
 
 ### 2. Load current state
 
-Check `.pstack/<env>.md` (when updating an existing project-local config or when the user asked for project-scoped config) and `~/.config/pstack/<env>.md`. If the target config file already exists, read its `# budget` line and role values as the current choices. Drop any line whose role name is not one of the nine standard roles in step 5, and tell the user which retired lines were dropped.
+Check `.pstack/herdr-app.md` (when updating an existing project-local config or when the user asked for project-scoped config) and `~/.config/pstack/herdr-app.md`. If the target config file already exists, read its `# budget` line and role values as the current choices. Drop any line whose role name is not one of the nine standard roles in step 5, and tell the user which retired lines were dropped.
 
 ### 3. Budget, map, and confirm
 
@@ -39,36 +31,35 @@ Check `.pstack/<env>.md` (when updating an existing project-local config or when
 
 Clamp every runner's reasoning effort to `xhigh` at most, and if a chosen model's supported reasoning levels do not include the target level, pick the highest supported level at or below the target (or omit the reasoning token when the model exposes no configurable reasoning levels).
 
-**(c) Show the roles and confirm.** Present the complete nine-role table, flagging any entry that could not be matched from the detected catalog. Ask whether to accept as-is or customize specific roles (offering detected runners at `<= xhigh` plus `inherit-parent` and `auto`, and allowing user-level `~/.config/pstack/<env>.md` vs project-local `.pstack/<env>.md` placement).
+**(c) Show the roles and confirm.** Present the complete nine-role table, flagging any entry that could not be matched from the detected catalog. Ask whether to accept as-is or customize specific roles (offering detected templates/runners at `<= xhigh` plus `inherit-parent` and `auto`, and allowing user-level `~/.config/pstack/herdr-app.md` vs project-local `.pstack/herdr-app.md` placement).
 
 ### 4. Validate
 
-Every non-alias runner spec must exist in the detected catalog for `<env>` with a supported reasoning level at `xhigh` or below. `inherit-parent` and `auto` always pass. If any chosen entry is unavailable or disconnected, ask again before writing.
+Every non-alias runner spec must exist in the detected catalog (`hc templates` or installed `pi`/`agy`/`codex` models) with a supported reasoning level at `xhigh` or below. `inherit-parent` and `auto` always pass. If any chosen entry is unavailable, ask again before writing.
 
 ### 5. Write the configuration file
 
-Write `~/.config/pstack/<env>.md` (or `.pstack/<env>.md` when project-scoped, creating parent directories as needed) idempotently by overwriting the whole file:
+Write `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md` when project-scoped, creating parent directories as needed) idempotently by overwriting the whole file:
 
 ```markdown
-# pstack model configuration. One line per role. Delete a line to fall back to the skill default.
-# `inherit-parent` or `auto`: run the role on the parent session's harness and model.
-# env: <env>
+# pstack model configuration (Herdr: pi / agy / codex). One line per role.
+# Format: `template:<name>`, `<cli>:<model>@<effort>[on=<machine>]`, or `inherit-parent` / `auto`.
 # defaults: 4
-# budget: large (xhigh)
-feature, refactoring: <primary-runner-xhigh>
-bug-fix: <primary-runner-xhigh>
-perf-issue: <primary-runner-xhigh>
-hillclimb: <primary-runner-xhigh>
-judgment and prose: <primary-runner-xhigh>
+# budget: medium (high)
+feature, refactoring: <primary-runner>
+bug-fix: <primary-runner>
+perf-issue: <primary-runner>
+hillclimb: <primary-runner>
+judgment and prose: <prose-runner>
 arena runners: <panel-runner-1>, <panel-runner-2>, <panel-runner-3>
 arena cross-judge pool: <judge-runner-vendor-a>, <judge-runner-vendor-b>
-swarm workers: <worker-runner-high>
-interrogate reviewers: <panel-runner-1>, <panel-runner-2>, <panel-runner-3>
+swarm workers: <worker-runner>
+interrogate reviewers: <panel-runner-1>, <panel-runner-2>
 ```
 
 ### 6. Confirm
 
-Report the written file path and active `env`. Re-running `/pstack setup` updates it in place.
+Report the written file path. Re-running `/pstack setup` updates it in place.
 
 ### 7. Offer a verification skill (optional)
 

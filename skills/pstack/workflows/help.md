@@ -2,7 +2,7 @@
 
 Answer the user's question about pstack, hand them a prompt they can send, and link the local skill or environment file the answer came from. For a help question, don't start the work. The user asked how, and a pstack run spends real tokens, so let them send the prompt.
 
-A message that asks for work, such as "use pstack to fix this bug", is not a help question. Read [`../SKILL.md`](../SKILL.md) and start from its Step 0 (`env` selection).
+A message that asks for work, such as "use pstack to fix this bug", is not a help question. Read [`../SKILL.md`](../SKILL.md) and [`../env/herdr-app.md`](../env/herdr-app.md) and start directly.
 
 This file maps questions to the skills, playbooks, and environment adapters that hold the answers. Read the file you route to before you quote it, and trust it when it disagrees with this map.
 
@@ -18,8 +18,8 @@ Infer the need from the message and the conversation. A named situation, such as
 
 Check the state that changes the answer, and mention it only when it does:
 
-- Available environment adapters live in [`../env/`](../env/README.md) (for example [`../env/herdr-app.md`](../env/herdr-app.md) and [`../env/pi.md`](../env/pi.md)).
-- No `.pstack/<env>.md` or `~/.config/pstack/<env>.md` for the user's active environment means `/pstack setup` hasn't run for that `env`, so every role uses capability-tier defaults.
+- The runtime environment guide lives in [`../env/herdr-app.md`](../env/herdr-app.md) (Herdr `hc` orchestration for `pi`, `agy`, and `codex`).
+- No `.pstack/herdr-app.md` or `~/.config/pstack/herdr-app.md` means `/pstack setup` hasn't run yet, so every role uses capability-tier defaults.
 - No `verify-*` skill or other app harness in the project means agents have no scripted way to drive the app. Mention `/pstack create-verification-skill` when the question is about proving a change works.
 - No formal verification skill in the project means no property is checked past what tests reach. Mention `/pstack create-formal-verification-skill` when the question is about a race, an invariant, or another case tests rarely hit. When one exists and the code it covers changed after the commit it records as last in sync, mention `/pstack maintain-formal-verification-skill` if the question touches that code.
 
@@ -27,9 +27,9 @@ When the model config for the active `env` is missing and it matters (new user, 
 
 ## Get set up
 
-1. Check [`../env/README.md`](../env/README.md) to confirm which environment adapter matches your runtime (for example `herdr-app` via [`../env/herdr-app.md`](../env/herdr-app.md), `pi` via [`../env/pi.md`](../env/pi.md), or `generic`).
-2. Run [`/pstack setup`](./setup.md). It selects `env`, detects connected harnesses, models, and reasoning levels via `../env/<env>.md`, asks for a reasoning budget, maps a runner to each role, and writes `~/.config/pstack/<env>.md` (or `.pstack/<env>.md`). Then it optionally offers `/pstack create-verification-skill` and `/pstack create-formal-verification-skill`.
-3. Start a real task with `/pstack`, supplying `env` (or answering the startup `env` prompt), a goal, and a check that can pass or fail.
+1. Check [`../env/herdr-app.md`](../env/herdr-app.md) for Herdr `hc` orchestration rules across `pi`, `agy`, `codex`, and local templates.
+2. Run [`/pstack setup`](./setup.md). It detects local `hc templates` and installed `pi`/`agy`/`codex` models, asks for a reasoning budget, maps a runner to each role, and writes `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md`). Then it optionally offers `/pstack create-verification-skill` and `/pstack create-formal-verification-skill`.
+3. Start a real task with `/pstack`, supplying a goal and a check that can pass or fail.
 
 Offer to word their first prompt with them, per [`../references/prompting.md`](../references/prompting.md).
 
@@ -37,9 +37,9 @@ If cost is the worry, say where the tokens go and how to spend fewer. pstack spe
 
 ## Start a task with `/pstack`
 
-When `/pstack` starts, **Step 0 asks for `env` first** (unless the user already included `env=<name>` in the message), loads [`../env/<env>.md`](../env/README.md), matches the task to a playbook, tracks the playbook's steps in the task checklist, and runs the other skills as the steps need them. A good prompt states `env` (optional upfront, otherwise prompted), the goal, and how to tell it's done. It doesn't hand-script a list of skills, because a hand-written sequence tends to drop or reorder steps the playbook keeps. Read [`../references/prompting.md`](../references/prompting.md) before you help word one.
+When `/pstack` starts, it loads [`../env/herdr-app.md`](../env/herdr-app.md) automatically, matches the task to a playbook, tracks the playbook's steps in the task checklist, and runs the other skills as the steps need them. A good prompt states the goal and how to tell it's done. It doesn't hand-script a list of skills, because a hand-written sequence tends to drop or reorder steps the playbook keeps. Read [`../references/prompting.md`](../references/prompting.md) before you help word one.
 
-Mid-chat, start a message with "new task" when the subject changes so `/pstack` matches a fresh playbook instead of treating the message as the next step of the prior task. Playbook steps delegate code and helper slices using [`../references/delegate.md`](../references/delegate.md) and [`../references/worker.md`](../references/worker.md), passing the active `env` guide path so child subagents follow the same runtime contract without re-prompting the user.
+Mid-chat, start a message with "new task" when the subject changes so `/pstack` matches a fresh playbook instead of treating the message as the next step of the prior task. Playbook steps delegate code and helper slices using [`../references/delegate.md`](../references/delegate.md) and [`../references/worker.md`](../references/worker.md), pointing child subagents at `../env/herdr-app.md`.
 
 ## Pick a skill
 
@@ -123,11 +123,11 @@ Principles are one-rule skills that `/pstack` indexes inline and reads in full w
 
 | Symptom | Fix |
 |---|---|
-| Wrong subagent tool or model format was used | Make sure the matching `env` (e.g. `zeron`) was selected at `/pstack` startup and [`../env/<env>.md`](../env/README.md) was read. |
+| Wrong subagent tool or model format was used | Make sure [`../env/herdr-app.md`](../env/herdr-app.md) was read before spawning subagents. |
 | A question got treated as the next step of the last task | Start the message with "new task", or say the turn doesn't need the mode. |
-| A new model choice had no effect | Verify `~/.config/pstack/<env>.md` (or `.pstack/<env>.md` if present, which takes precedence) matches the active `env`. |
+| A new model choice had no effect | Verify `~/.config/pstack/herdr-app.md` (or `.pstack/herdr-app.md` if present, which takes precedence). |
 | Runs cost more than expected | Rerun `/pstack setup` with a smaller budget (`medium` or `small`) or fewer panel runners. |
-| Parallel agents overwrote each other | Give each agent its own git worktree (`cwd`), or isolate them on separate cloud/remote sandboxes per `../env/<env>.md`. |
+| Parallel agents overwrote each other | Give each agent its own git worktree (`cwd`) or isolated branch per [`../env/herdr-app.md`](../env/herdr-app.md). |
 | An unattended run moved but finished nothing | Define done as an executable predicate that passes or fails, never a duration. |
 | The reply claims success from a green build | Ask for the real command, flow, stored value, or profile (`principle-prove-it-works`). |
 
@@ -135,7 +135,7 @@ For a run that drifts, [`../references/prompting.md`](../references/prompting.md
 
 ## Make pstack my own
 
-- Add a new `<name>.md` under [`../env/`](../env/README.md) whenever you bring pstack to a new agent runtime or orchestrator.
+- Customize [`../env/herdr-app.md`](../env/herdr-app.md) whenever you add new Herdr templates or change your default CLI workflow.
 - [`/pstack automate-me`](./automate-me.md) drafts a personal mode skill from the user's own history, to use alongside `/pstack`.
 - [`/pstack reflect`](./reflect.md) after a session turns its lessons into skill edits the user approves.
 - `/pstack write a skill for <workflow>` runs the authoring playbook. The eval playbook tests a skill change blind.

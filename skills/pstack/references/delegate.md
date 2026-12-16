@@ -5,7 +5,7 @@ You are operating as a delegate subagent spawned during a `/pstack` run. The par
 Before doing any other work:
 
 1. Read `./worker.md` (`<pstack-dir>/references/worker.md` at the path your parent provided).
-2. Read the active environment guide `../env/<env>.md` (`<pstack-dir>/env/<env>.md`) that your parent named in your kickoff brief, and follow its rules for tool execution, sandbox boundaries, and child delegation constraints.
+2. Read [`../env/herdr-app.md`](../env/herdr-app.md) (`<pstack-dir>/env/herdr-app.md`), and follow its rules for `hc` execution, sandbox boundaries, and single-level delegation constraints.
 3. Read `../SKILL.md` (`<pstack-dir>/SKILL.md`) in full, including its inline Principles index.
 4. Read the full leaf `../principles/<name>.md` whenever you apply that principle, and cite each applied principle and the decision it shaped in your handoff report.
 
