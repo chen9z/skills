@@ -32,8 +32,8 @@ hc <subcmd> --help    # 核对 hc 具体子命令参数
 
 ### 动态探测（供 `/pstack setup` 使用）
 1. `hc templates`：查看 `~/.config/herdr-core/templates/*.md` 已注册的角色模板：
-   - **原生 `hc` 模板**：`architect`（架构师：`agy` Neon high）、`sage`（贤者/大局规格审查：`agy` Neon high）、`elder`（老法师/细节漏洞审查：`codex` Astra medium）、`warden`（验证者：`pi` Qwen3.8-Flash-Next）
-   - **Yonder Worker/Bot 模板**：`builder`、`reviewer`、`scout`、`verifier`、`writer`、`cindy`、`leo`、`muse`、`otto`
+   - **原生 `hc` 模板**：`architect`（架构师：`agy` Neon high）、`sage`（贤者/大局规格审查：`agy` Neon high）、`elder`（老法师/细节漏洞审查：`codex` Astra xhigh）、`verifier`（验证者：`pi` friday deepseek-v4.1-flash）
+   - **Yonder Worker/Bot 模板**：`builder`、`reviewer`、`scout`、`writer`、`cindy`、`leo`、`muse`、`otto`
 2. 探测各 CLI 模型目录：`pi --list-models`、`agy models`、`~/.codex/config.toml` / `~/.codex/models_cache.json`。
 3. `hc machine ls`：查看已配置的远端主机（如 `workmachine`、`ubuntu`、`nuc`）。
 
@@ -42,7 +42,7 @@ hc <subcmd> --help    # 核对 hc 具体子命令参数
 
 | 运行器 | `hc run --bg` 启动命令规范 | 关键约束 |
 | --- | --- | --- |
-| `template:<name>` | `hc run --bg --name <role> --cwd "$PWD" <name> "<brief>"` | 优先复用已有模板（如 `architect`、`sage`、`elder`、`warden`）；最长等待 60 秒就绪 |
+| `template:<name>` | `hc run --bg --name <role> --cwd "$PWD" <name> "<brief>"` | 优先复用已有模板（如 `architect`、`sage`、`elder`、`verifier`）；最长等待 60 秒就绪 |
 | `pi` | `hc run --bg --name <role> --cwd <dir> -- pi --approve [--provider <p>] [--model <id>] [--thinking <lvl>] "<brief>"` | 禁用 `-p`；`Qwen3.8-Flash-Next` 至少 `--thinking medium` |
 | `agy` | `hc run --bg --name <role> --cwd <dir> -- agy --dangerously-skip-permissions --model <id> --settings "{\"trustedWorkspaces\":[\"<dir>\"]}" -i "<brief>"` | 初始任务用 `-i`；必须带 `trustedWorkspaces` 防新目录弹窗；禁用 `-p` |
 | `codex` | `hc run --bg --name <role> --cwd <dir> -- codex --no-daemon --dangerously-bypass-hook-trust --dangerously-bypass-approvals-and-sandbox -m <id> -c model_reasoning_effort="<lvl>" -c features.memories=false -c check_for_update_on_startup=false "<brief>"` | **必加 `--no-daemon`**、禁更新提示与 hook 信任弹窗；禁用 `codex exec` |
@@ -62,7 +62,7 @@ hc <subcmd> --help    # 核对 hc 具体子命令参数
   judgment and prose: template:architect
   arena runners: pi:magpie/auto/claude-opus-5-5@high, agy:gemini-4-neon-high@high, codex:gpt-6.3-astra@medium
   arena cross-judge pool: template:elder, template:sage
-  swarm workers: template:warden
+  swarm workers: template:verifier
   interrogate reviewers: template:sage, template:elder
   ```
 

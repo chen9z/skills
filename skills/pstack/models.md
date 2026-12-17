@@ -10,5 +10,5 @@ hillclimb: inherit-parent
 judgment and prose: template:architect
 arena runners: pi:magpie/auto/claude-opus-5-5@high, agy:gemini-4-neon-high@high, codex:gpt-6.3-astra@medium
 arena cross-judge pool: template:elder, template:sage
-swarm workers: template:warden
+swarm workers: template:verifier
 interrogate reviewers: template:sage, template:elder
