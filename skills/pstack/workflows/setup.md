@@ -12,7 +12,7 @@ Format each concrete runner spec in `../env/herdr-app.md` syntax (`template:<nam
 
 ### 2. Load current state
 
-Check `.pstack/models.md` (when updating an existing project-local config or when the user asked for project-scoped config) and [`../models.md`](../models.md). If the target config file already exists, read its `# budget` line and role values as the current choices. Drop any line whose role name is not one of the nine standard roles in step 5, and tell the user which retired lines were dropped.
+Check `.pstack/models.md` (when updating an existing project-local config or when the user asked for project-scoped config) and [`../models.md`](../models.md). If the target config file already exists, read its `# budget` line and role values as the current choices. Drop any line whose role name is not one of the eleven standard roles in step 5, and tell the user which retired lines were dropped.
 
 ### 3. Budget, map, and confirm
 
@@ -22,16 +22,16 @@ Check `.pstack/models.md` (when updating an existing project-local config or whe
 - `medium — high reasoning`
 - `small — medium reasoning`
 
-**(b) Build the candidate role table.** Map the nine standard roles from the detected catalog, preserving any user-customized role family/harness or alias (`inherit-parent`, `auto`) on a re-run:
+**(b) Build the candidate role table.** Map the eleven standard roles from the detected catalog, preserving any user-customized role family/harness or alias (`inherit-parent`, `auto`) on a re-run:
 
 - Deep code, prose, and judgment roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`): base target effort is `xhigh`, shifted down by budget (`large` = `xhigh`, `medium` = `high`, `small` = `medium`) on the ladder `xhigh` > `high` > `medium` > `low`. Pick the strongest coding/reasoning runner from the detected catalog.
-- Mechanical and fan-out worker role (`swarm workers`): base target effort is `high`, shifted down by budget (`large` = `high`, `medium` = `medium`, `small` = `low`). Pick a strong, fast coding runner.
-- Diverse panel roles (`arena runners`, `interrogate reviewers`): list 2 to 3 runners across distinct model families/vendors (and distinct connected harnesses where supported), with base target effort `high` to `xhigh` shifted by budget. One subagent spawns per list entry.
+- Mechanical, fan-out worker, and lightweight audit roles (`swarm workers`, `no-comments reviewer`): base target effort is `high`, shifted down by budget (`large` = `high`, `medium` = `medium`, `small` = `low`). Pick a strong, fast coding runner (`template:worker` for writable fan-out; `template:verifier` for verification/comment-audit slices).
+- Diverse panel roles (`arena runners`, `interrogate reviewers`, `thermos reviewers`): list 2 to 3 runners across distinct model families/vendors (and distinct connected harnesses where supported), with base target effort `high` to `xhigh` shifted by budget. One subagent spawns per list entry.
 - Cross-judge role (`arena cross-judge pool`): ordered preference list of 2+ strong models from distinct vendors so Arena can pick the first entry whose vendor differs from the parent session's model vendor (`inherit-parent` and `auto` never judge).
 
 Clamp every runner's reasoning effort to `xhigh` at most, and if a chosen model's supported reasoning levels do not include the target level, pick the highest supported level at or below the target (or omit the reasoning token when the model exposes no configurable reasoning levels).
 
-**(c) Show the roles and confirm.** Present the complete nine-role table, flagging any entry that could not be matched from the detected catalog. Ask whether to accept as-is or customize specific roles (offering detected templates/runners at `<= xhigh` plus `inherit-parent` and `auto`, and allowing skill-level `<pstack-dir>/models.md` vs project-local `.pstack/models.md` placement).
+**(c) Show the roles and confirm.** Present the complete eleven-role table, flagging any entry that could not be matched from the detected catalog. Ask whether to accept as-is or customize specific roles (offering detected templates/runners at `<= xhigh` plus `inherit-parent` and `auto`, and allowing skill-level `<pstack-dir>/models.md` vs project-local `.pstack/models.md` placement).
 
 ### 4. Validate
 
@@ -55,6 +55,8 @@ arena runners: <panel-runner-1>, <panel-runner-2>, <panel-runner-3>
 arena cross-judge pool: <judge-runner-vendor-a>, <judge-runner-vendor-b>
 swarm workers: <worker-runner>
 interrogate reviewers: <panel-runner-1>, <panel-runner-2>
+thermos reviewers: <panel-runner-1>, <panel-runner-2>
+no-comments reviewer: <audit-runner>
 ```
 
 ### 6. Confirm

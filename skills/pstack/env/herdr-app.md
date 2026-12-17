@@ -4,6 +4,21 @@
 
 ---
 
+## 0. 上游工作流术语映射（Herdr 优先级最高）
+
+`workflows/` 与 `playbooks/` 中保留了部分上游 Claude Code 术语，在 Herdr 环境下**一律按本表转换，严禁照字面调用其他工具或透传占位符模型名**：
+
+| 上游工作流写法 | Herdr 实际执行方式 |
+| --- | --- |
+| `Agent` tool（含 `run_in_background: true`） | 一律使用 `hc run --bg` 派发持久子终端（不得用宿主内置 `invoke_subagent` 绕过 `hc` 模板与跨厂商调度） |
+| `pstack-models.md` | 读取项目级 `.pstack/models.md` → 回退技能内置 `<pstack-dir>/models.md` |
+| `subagent_type: "general-purpose"` | 按 `models.md` 对应角色选择 `template:<name>` 或 CLI 规格启动子终端 |
+| `subagent_type: "/pstack <role>"`（如 `thermo-nuclear-review-subagent`、`comment-sicko`） | 按 `models.md` 对应角色启动子终端，并在首条任务中指示其先读取 `<pstack-dir>/references/<role>.md` |
+| `opus` / `fable` / `sonnet` / `haiku` 占位符 | 仅作上游默认能力档位参考，严禁直接传入 CLI；必须按 `models.md` 或本机真实模型目录映射 |
+| 汇报状态词差异（`PASS` / `FAIL` / `BLOCKED` / `ISSUES`） | 汇总时按等价语义归类：`PASS` 为通过，`FAIL` / `BLOCKED` / `ISSUES` 均视为存在待处理阻塞或缺陷项 |
+
+---
+
 ## 1. 工具职责与实时手册
 
 不确定具体子命令或参数时，以本机实时内置手册为准，禁止猜测拼凑参数：
@@ -31,9 +46,12 @@ hc <subcmd> --help    # 核对 hc 具体子命令参数
 ## 2. 本机可用的 CLI、模板与模型配置
 
 ### 动态探测（供 `/pstack setup` 使用）
-1. `hc templates`：查看 `~/.config/herdr-core/templates/*.md` 已注册的角色模板：
-   - **原生 `hc` 模板**：`architect`（架构师：`agy` Neon high）、`sage`（贤者/大局规格审查：`agy` Neon high）、`elder`（老法师/细节漏洞审查：`codex` Astra xhigh）、`verifier`（验证者：`pi` friday deepseek-v4.1-flash）
-   - **Yonder Worker/Bot 模板**：`builder`、`reviewer`、`scout`、`writer`、`cindy`、`leo`、`muse`、`otto`
+1. `hc templates`：查看 `~/.config/herdr-core/templates/*.md` 已注册的角色模板（以实时 `hc templates` 输出为准，不得调用未列出的模板名）：
+   - **`architect`**：架构师（`agy` Gemini 4 Neon High）— 方案设计、权衡与定稿
+   - **`elder`**：老法师（`codex` GPT-6.3 Astra XHigh）— 深度只读审核（安全/正确性/阻塞性 bug，支持 `interrogate` 独立 worktree 复现）
+   - **`sage`**：贤者（`agy` Gemini 4 Neon High）— 独立第二路只读审核（架构一致性/需求对齐/可维护性，支持 `interrogate` 独立 worktree 复现）
+   - **`verifier`**：验证者（`pi` friday deepseek-v4.1-flash）— 端到端（E2E）实测验证、命令/接口实跑与回归排查
+   - **`worker`**：执行者（`pi` 默认模型）— 可写编码实现、重构与 `swarm` 并行切片改动
 2. 探测各 CLI 模型目录：`pi --list-models`、`agy models`、`~/.codex/config.toml` / `~/.codex/models_cache.json`。
 3. `hc machine ls`：查看已配置的远端主机（如 `workmachine`、`ubuntu`、`nuc`）。
 
@@ -42,9 +60,9 @@ hc <subcmd> --help    # 核对 hc 具体子命令参数
 
 | 运行器 | `hc run --bg` 启动命令规范 | 关键约束 |
 | --- | --- | --- |
-| `template:<name>` | `hc run --bg --name <role> --cwd "$PWD" <name> "<brief>"` | 优先复用已有模板（如 `architect`、`sage`、`elder`、`verifier`）；最长等待 60 秒就绪 |
-| `pi` | `hc run --bg --name <role> --cwd <dir> -- pi --approve [--provider <p>] [--model <id>] [--thinking <lvl>] "<brief>"` | 禁用 `-p`；`Qwen3.8-Flash-Next` 至少 `--thinking medium` |
-| `agy` | `hc run --bg --name <role> --cwd <dir> -- agy --dangerously-skip-permissions --model <id> --settings "{\"trustedWorkspaces\":[\"<dir>\"]}" -i "<brief>"` | 初始任务用 `-i`；必须带 `trustedWorkspaces` 防新目录弹窗；禁用 `-p` |
+| `template:<name>` | `hc run --bg --name <role> --cwd "$PWD" <name> "<brief>"` | 优先复用已有模板（`architect`、`elder`、`sage`、`verifier`、`worker`）；最长等待 60 秒就绪；首条任务必传回报地址 `$HC_TERMINAL_ID` |
+| `pi` | `hc run --bg --name <role> --cwd <dir> -- pi --approve [--provider <p>] [--model <id>] [--thinking <lvl>] "<brief>"` | 禁用 `-p`；未指定 provider/model 时使用 `~/.pi/agent/settings.json` 默认配置 |
+| `agy` | `hc run --bg --name <role> --cwd <dir> -- agy --dangerously-skip-permissions --model <id> --settings "{\"trustedWorkspaces\":[\"<dir>\"]}" -i "<brief>"` | 初始任务用 `-i`；常用父目录已写入 `~/.gemini/antigravity-cli/settings.json` 的 `trustedWorkspaces`，新 worktree 若遇信任弹窗（`first_message.sent: false`）先 `hc read` 核实再用 `hc keys <t> enter` 或显式传 `--settings`；禁用 `-p` |
 | `codex` | `hc run --bg --name <role> --cwd <dir> -- codex --no-daemon --dangerously-bypass-hook-trust --dangerously-bypass-approvals-and-sandbox -m <id> -c model_reasoning_effort="<lvl>" -c features.memories=false -c check_for_update_on_startup=false "<brief>"` | **必加 `--no-daemon`**、禁更新提示与 hook 信任弹窗；禁用 `codex exec` |
 
 ### 角色配置文件
@@ -62,8 +80,10 @@ hc <subcmd> --help    # 核对 hc 具体子命令参数
   judgment and prose: template:architect
   arena runners: pi:magpie/auto/claude-opus-5-5@high, agy:gemini-4-neon-high@high, codex:gpt-6.3-astra@medium
   arena cross-judge pool: template:elder, template:sage
-  swarm workers: template:verifier
+  swarm workers: template:worker
   interrogate reviewers: template:sage, template:elder
+  thermos reviewers: template:elder, template:sage
+  no-comments reviewer: template:verifier
   ```
 
 ---
