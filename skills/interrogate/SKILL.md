@@ -19,13 +19,15 @@ The scope is what the user names. Otherwise it is the branch diff from its merge
 Use default templates `sage` and `elder` (check `hc templates` only if a template fails).
 
 1. **Prepare isolated environments**:
-   - **Code diff**: create one detached git worktree per adversary under `$RUN/wt-<name>` from the same fixed `HEAD`. Apply uncommitted tracked changes via `git diff --binary HEAD -- <scope>` and copy scoped untracked files (`git ls-files --others --exclude-standard`) into each worktree (do not copy ignored build caches/credentials). Explicitly authorize each adversary to write temporary repro scripts/tests inside its assigned worktree and its report to `$RUN/r1/<name>.md`.
+   - **Commit range (`$FROM..$TO`)**: create one detached git worktree per adversary under `$RUN/wt-<name>` directly at `$TO` (do NOT overlay local working-tree edits).
+   - **Working tree diff**: create one detached git worktree per adversary under `$RUN/wt-<name>` from the same fixed `HEAD`, apply uncommitted tracked changes via `git diff --binary HEAD -- <scoped-paths>`, and copy scoped untracked files (`git ls-files --others --exclude-standard -- <scoped-paths>`, excluding ignored caches/credentials).
+   - For both code modes, explicitly authorize each adversary to write temporary repro scripts/tests inside its assigned worktree and its report to `$RUN/r1/<name>.md`.
    - **Pure design/plan (no code edits)**: pass `--cwd "$PWD"` as strict read-only for non-destructive probes only, writing reports to `$RUN/r1/<name>.md` (if a writable prototype is needed, allocate an isolated worktree explicitly).
-2. Dispatch all adversaries in parallel via `hc run --bg --json --cwd "$WORKTREE_OR_PWD"`, passing the **literal** parent address, scope, intent, report path `$RUN/r1/<name>.md`, and this brief:
+2. Dispatch all adversaries in parallel via `hc run --bg --json --cwd "$WORKTREE_OR_PWD"`, following the uniform brief contract in [`../deliver/herdr-protocol.md`](../deliver/herdr-protocol.md) (literal parent address, scope/ref, intent, `$RUN/r1/<name>.md`, required header `Run=<$RUN> Round=r1 Role=<name>`) plus this brief:
 
 > Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a non-destructive probe against the current tree (or prototype inside your assigned worktree). Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
-3. Wait per [`../deliver/herdr-protocol.md`](../deliver/herdr-protocol.md) until **all** adversary reports exist and no recorded `.address` is `working`. Do **NOT** delete worktrees yet.
+3. Wait per [`../deliver/herdr-protocol.md`](../deliver/herdr-protocol.md) until all adversaries finish in `done` or `idle` with valid reports. Do **NOT** delete worktrees yet.
 
 ## Verify (BEFORE Cleanup)
 
