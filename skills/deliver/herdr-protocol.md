@@ -13,8 +13,9 @@ Shared operational contract for Herdr-backed review skills (`deliver`, `thermos`
    ```sh
    RUN=$(mktemp -d /tmp/skills-review.XXXXXXXX)
    mkdir -p "$RUN/r1"
+   echo "$RUN"
    ```
-   Never reuse hardcoded global `/tmp/*.md` paths across rounds or repos.
+   Because each shell tool call runs in a fresh shell, reuse the **literal** expanded `$RUN` path (and literal `$BASE` / commit refs) in all later commands and briefs. Never reuse hardcoded global `/tmp/*.md` paths across rounds or repos.
 3. Freeze the exact review scope (including untracked new files and deletions) before spawning reviewers:
    ```sh
    { git diff --merge-base "$BASE"; git ls-files --others --exclude-standard -z | xargs -0 -I{} git diff --no-index /dev/null {}; } > "$RUN/scope.patch"

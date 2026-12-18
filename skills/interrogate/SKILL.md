@@ -30,7 +30,7 @@ Use default templates `sage` and `elder` (check `hc templates` only if a templat
 ## Verify (BEFORE Cleanup)
 
 1. For each reported finding, inspect the command and any repro file inside the adversary's worktree first (confirm the code under test was not tampered with).
-2. Rerun the exact command inside that adversary's isolated worktree (never pollute the main workspace). Keep a finding only when the output proves the failure and the failure breaks the stated intent. Archive surviving repro scripts into `$RUN/repro/`. Drop the rest. Merge findings that share a root cause.
+2. Rerun the exact command inside that adversary's isolated worktree (or the original read-only cwd in pure-design mode when no worktree was allocated; never pollute the main workspace). Keep a finding only when the output proves the failure and the failure breaks the stated intent. Archive surviving repro scripts into `$RUN/repro/`. Drop the rest. Merge findings that share a root cause.
 3. If a command cannot run due to missing local environment/dependencies, mark it **unverified** (neither proven nor dismissed).
 4. **After verification finishes**, clean up all spawned terminals (`hc kill <addr>; hc rm <addr>`) and remove temporary worktrees (`git worktree remove --force "$wt"`).
 
