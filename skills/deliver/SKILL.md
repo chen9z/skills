@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 Execute a confirmed requirement, spec, or ticket end-to-end from your CLI session: implement directly with TDD, verify against real builds/tests, fan out parallel cross-model independent review via Herdr (`hc`), clean AI slop, and report verified evidence.
 
-Do not load all sibling files upfront. Read [`tdd.md`](tdd.md), [`herdr/herdr.md`](herdr/herdr.md), [`herdr/models.md`](herdr/models.md), [`review-correctness.md`](review-correctness.md), [`review-quality.md`](review-quality.md), [`deslop.md`](deslop.md), and individual `principles/<name>.md` files only when their stage or trigger fires.
+Do not load all sibling files upfront. Read [`tdd.md`](tdd.md), [`review-correctness.md`](review-correctness.md), [`review-quality.md`](review-quality.md), [`deslop.md`](deslop.md), and individual `principles/<name>.md` files only when their stage or trigger fires.
 
 ## Step 0: Frame & Scope
 
@@ -29,12 +29,12 @@ Completion criterion: every new/changed behavior is covered by a passing executa
 
 ## Step 2: Parallel Dual-Track Herdr Review (Hard Cap: 2 Rounds)
 
-Read [`herdr/herdr.md`](herdr/herdr.md) and look up `deliver reviewers` in `.pstack/models.md` or [`herdr/models.md`](herdr/models.md) (default: `template:elder, template:sage`). Never run a correctness reviewer without a paired simplification reviewer.
+Use Herdr (`hc`; run `hc --skill` / `hc templates` when unsure of flags) to dispatch both read-only reviewers in parallel (default templates: `elder` and `sage`, or override via `.pstack/models.md` if present). Never run a correctness reviewer without a paired simplification reviewer.
 
-1. Dispatch both read-only reviewers in parallel via `hc run --bg --json` (check `first_message.sent` on each; start every kickoff with `Read <herdr-dir>/worker.md and <herdr-dir>/herdr.md before anything else.`):
+1. Dispatch both read-only reviewers in parallel via `hc run --bg --json --cwd "$PWD"` (check `first_message.sent` on each; forbid edits and nested subagents; only block on real bugs or failing runs in this diff):
    - **Reviewer A (`elder` / Correctness & Security)**: instruct it to read [`review-correctness.md`](review-correctness.md) in full and audit ONLY added/modified code and cross-module side effects for real bugs, regressions, security issues, and broken contracts. Report to `/tmp/deliver-review-correctness.md` and `hc send "$HC_TERMINAL_ID"`.
    - **Reviewer B (`sage` / Code Quality & Anti-Over-Engineering)**: instruct it to read [`review-quality.md`](review-quality.md) in full plus the repo's `AGENTS.md`, and aggressively flag code-judo simplification opportunities, file bloat, over-defensive guards, duplicate fallbacks in downstream callers, unused compatibility fields/annotations, and boundary leaks. Report to `/tmp/deliver-review-quality.md` and `hc send "$HC_TERMINAL_ID"`.
-2. Wait via a single `hc wait`, read both reports, and immediately clean up both child terminals (`hc kill <id> && hc rm <id>`).
+2. Wait via a single `hc wait --children all`, read both reports, and immediately clean up both child terminals (`hc kill <id> && hc rm <id>`).
 
 ### Synthesize & Circuit Breaker
 
