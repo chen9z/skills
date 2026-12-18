@@ -35,7 +35,12 @@ Step 4 is usually one small script or focused test that calls the exact function
 3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: lifecycle hooks, async ordering, teardown, retry/redelivery. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another service reading the same bytes, a feature flag, code three hops downstream.
 4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
 5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened.
-6. For a big or wide change, fan out 2 read-only Herdr (`hc`) reviewers in parallel (`elder` and `sage` by default; run `hc --skill` / `hc templates` if needed) via `hc run --bg --json --cwd "$PWD"` on the same question, wait via a single `hc wait --children all`, merge their verified findings, and clean up both terminals (`hc kill <id> && hc rm <id>`). Different models catch different real bugs.
+6. For a big or wide change, check `hc ls` for unique names and fan out 2 read-only Herdr (`hc`) reviewers in parallel (`elder` and `sage` by default, or `.pstack/models.md` if present; consult `hc --skill` / `hc templates` only on error):
+   ```sh
+   hc run --bg --json --name <unique-a> --cwd "$PWD" elder "<brief>"
+   hc run --bg --json --name <unique-b> --cwd "$PWD" sage "<brief>"
+   ```
+   Verify `first_message.sent` is `true` on each, forbid repo edits and nested subagents, pass `$HC_TERMINAL_ID`, wait with one single `hc wait --children all` (no shell loop or `sleep`), merge their verified findings, and immediately clean up both terminals (`hc kill <id> && hc rm <id>`). Different models catch different real bugs.
 
 ## What to hand back
 

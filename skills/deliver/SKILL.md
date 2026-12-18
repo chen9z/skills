@@ -29,12 +29,19 @@ Completion criterion: every new/changed behavior is covered by a passing executa
 
 ## Step 2: Parallel Dual-Track Herdr Review (Hard Cap: 2 Rounds)
 
-Use Herdr (`hc`; run `hc --skill` / `hc templates` when unsure of flags) to dispatch both read-only reviewers in parallel (default templates: `elder` and `sage`, or override via `.pstack/models.md` if present). Never run a correctness reviewer without a paired simplification reviewer.
+Let `<skill-dir>` be the absolute path of the folder containing this `SKILL.md`. Always resolve and pass absolute paths to child terminals.
 
-1. Dispatch both read-only reviewers in parallel via `hc run --bg --json --cwd "$PWD"` (check `first_message.sent` on each; forbid edits and nested subagents; only block on real bugs or failing runs in this diff):
-   - **Reviewer A (`elder` / Correctness & Security)**: instruct it to read [`review-correctness.md`](review-correctness.md) in full and audit ONLY added/modified code and cross-module side effects for real bugs, regressions, security issues, and broken contracts. Report to `/tmp/deliver-review-correctness.md` and `hc send "$HC_TERMINAL_ID"`.
-   - **Reviewer B (`sage` / Code Quality & Anti-Over-Engineering)**: instruct it to read [`review-quality.md`](review-quality.md) in full plus the repo's `AGENTS.md`, and aggressively flag code-judo simplification opportunities, file bloat, over-defensive guards, duplicate fallbacks in downstream callers, unused compatibility fields/annotations, and boundary leaks. Report to `/tmp/deliver-review-quality.md` and `hc send "$HC_TERMINAL_ID"`.
-2. Wait via a single `hc wait --children all`, read both reports, and immediately clean up both child terminals (`hc kill <id> && hc rm <id>`).
+Dispatch both read-only reviewers in parallel via Herdr (`hc`; default templates `elder` and `sage`, or override via `.pstack/models.md` if present; consult `hc --skill` / `hc templates` only if a command fails). Never run a correctness reviewer without a paired simplification reviewer.
+
+1. Check `hc ls` to pick unique `--name` values, then launch both in parallel:
+   ```sh
+   hc run --bg --json --name <unique-a> --cwd "$PWD" elder "<brief>"
+   hc run --bg --json --name <unique-b> --cwd "$PWD" sage "<brief>"
+   ```
+   Verify `first_message.sent` is `true` on each (if `false`, run `hc read <id> --lines 30` first instead of blind resend). In every brief: state strict read-only (no repo edits, no nested subagents), only block on real bugs or failing runs in this diff, and include `$HC_TERMINAL_ID` for reporting:
+   - **Reviewer A (`elder` / Correctness & Security)**: read `<skill-dir>/review-correctness.md` in full, audit ONLY added/modified code and cross-module side effects, write report to `/tmp/deliver-review-correctness.md`, and report once via `hc send "$HC_TERMINAL_ID"`.
+   - **Reviewer B (`sage` / Code Quality & Anti-Over-Engineering)**: read `<skill-dir>/review-quality.md` in full plus the repo's `AGENTS.md`, aggressively flag code-judo simplification opportunities, file bloat, over-defensive guards, duplicate fallbacks, unused compatibility fields/annotations, and boundary leaks, write report to `/tmp/deliver-review-quality.md`, and report once via `hc send "$HC_TERMINAL_ID"`.
+2. Wait with one single `hc wait --children all` (no shell loop or `sleep`), read both reports, and immediately clean up both child terminals (`hc kill <id> && hc rm <id>`).
 
 ### Synthesize & Circuit Breaker
 

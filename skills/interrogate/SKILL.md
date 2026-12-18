@@ -14,14 +14,19 @@ The scope is what the user names. Otherwise it is the branch diff from its merge
 
 ## Fan out (Herdr)
 
-Use default templates `sage` and `elder` (or `.pstack/models.md` if present).
+Use default templates `sage` and `elder` (or `.pstack/models.md` if present; consult `hc --skill` / `hc templates` only on error).
 
 1. For code diffs that need executable repros, prepare an isolated git worktree per adversary (with the scope's uncommitted changes copied in) so adversaries never dirty the main workspace. For a pure design/plan without code edits, pass `--cwd "$PWD"` as read-only.
-2. Dispatch all adversaries in parallel via `hc run --bg --json` (check `first_message.sent` on each; forbid nested subagents). Give each adversary the scope, the intent, the report path `/tmp/interrogate-<name>.md`, the return address `$HC_TERMINAL_ID`, and this brief:
+2. Check `hc ls` for unique names and dispatch all adversaries in parallel:
+   ```sh
+   hc run --bg --json --name <unique-a> --cwd <worktree-or-pwd> sage "<brief>"
+   hc run --bg --json --name <unique-b> --cwd <worktree-or-pwd> elder "<brief>"
+   ```
+   Verify `first_message.sent` is `true` on each (if `false`, `hc read <id> --lines 30` first). Forbid nested subagents, pass the scope, intent, report path `/tmp/interrogate-<name>.md`, return address `$HC_TERMINAL_ID`, and this brief:
 
 > Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a prototype or probe the current tree. Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
-3. Wait via a single `hc wait --children all`, read every adversary report, then clean up all spawned terminals (`hc kill <id> && hc rm <id>`) and temporary worktrees.
+3. Wait with one single `hc wait --children all` (no shell loop or `sleep`), read every adversary report, then clean up all spawned terminals (`hc kill <id> && hc rm <id>`) and temporary worktrees.
 
 ## Verify
 
