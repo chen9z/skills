@@ -1,71 +1,74 @@
 ---
 name: deliver
-description: "Single-CLI end-to-end delivery pipeline: TDD implement, verify, parallel Herdr dual-track review (correctness + anti-over-engineering, capped at 2 rounds), and deslop cleanup."
-disable-model-invocation: false
+description: "Single-CLI end-to-end delivery pipeline: TDD implement, deslop, parallel Herdr dual-track review (correctness + quality/spec, max 2 rounds), and verified handoff."
+disable-model-invocation: true
 ---
 
 # Deliver
 
-Execute a confirmed requirement, spec, or ticket end-to-end from your CLI session: implement directly with TDD, verify against real builds/tests, fan out parallel cross-model independent review via Herdr (`hc`), clean AI slop, and report verified evidence.
+Execute a confirmed requirement, spec, or ticket end-to-end from your CLI session: implement directly with TDD, clean slop before review, fan out parallel cross-model independent review via Herdr (`hc`), and report verified evidence.
 
-Do not load all sibling files upfront. Read [`tdd.md`](tdd.md), [`review-correctness.md`](review-correctness.md), [`review-quality.md`](review-quality.md), [`deslop.md`](deslop.md), and individual `principles/<name>.md` files only when their stage or trigger fires.
+Let `<skill-dir>` be the absolute path of this skill folder from the skill list (e.g. `~/.agents/skills/deliver`, do not `realpath`). Do not load sibling files upfront; read [`tdd.md`](tdd.md), [`herdr-protocol.md`](herdr-protocol.md), [`review-correctness.md`](review-correctness.md), [`review-quality.md`](review-quality.md), [`../deslop/SKILL.md`](../deslop/SKILL.md), and triggered `principles/<name>.md` files only when their condition fires.
 
 ## Step 0: Frame & Scope
 
-1. Restate the user's goal, definition of done, and the smallest change that meets it.
-2. Read the repo's `AGENTS.md` / `CLAUDE.md` and any referenced spec or ticket (e.g., from `/to-spec` or `.scratch/`). If the target is ambiguous, ask before editing.
-3. Keep one delivery unit focused and clean. If the working tree already holds unrelated dirty changes or sits directly on a shared main branch (`main` / `master`), flag it before mixing changes.
+1. Restate the user's goal, acceptance criteria, out-of-scope boundaries, and the smallest change that meets it.
+2. Read the repo's `AGENTS.md` / `CLAUDE.md` (if present) and any referenced spec or ticket (from `/to-spec`, `/to-tickets`, or `.scratch/`). If the target is ambiguous, ask before editing.
+3. Pin the repo root, base ref (`$BASE`), and any pre-existing dirty files before editing so later cleanup never touches the user's unrelated work. If sitting directly on a shared main branch (`main` / `master`), flag it before starting.
 
 ## Step 1: Implement & Verify
 
-1. Consult triggered principles under `principles/<name>.md` before designing or editing:
-   - Core: `laziness-protocol`, `foundational-thinking`, `redesign-from-first-principles`, `attack-the-premise`, `subtract-before-you-add`, `minimize-reader-load`, `outcome-oriented-execution`, `build-the-lever`
-   - Architecture: `model-the-domain`, `boundary-discipline`, `type-system-discipline`, `make-operations-idempotent`, `migrate-callers-then-delete-legacy-apis`, `separate-before-serializing-shared-state`
-   - Verification: `prove-it-works`, `fix-root-causes`, `sequence-verifiable-units`, `test-behavior-not-implementation`, `explain-the-number`
-2. Read [`tdd.md`](tdd.md) when fixing a bug or adding testable behavior: write the focused failing test first, confirm it fails for the intended reason, implement the minimal root-cause fix at the right boundary, and rerun to green.
-3. Run the repo's real verification commands (targeted tests, affected module tests, compile/typecheck). Record exact commands and observed counts.
+1. Name the core data shapes and state ownership first before writing stateful or cross-boundary logic.
+2. Load only the triggered `principles/<name>.md` files:
+   - Designing types, state, or module boundaries → `foundational-thinking`, `model-the-domain`, `boundary-discipline`, `type-system-discipline`
+   - Integrating into existing code or removing dead paths → `subtract-before-you-add`, `laziness-protocol`, `minimize-reader-load`, `redesign-from-first-principles`
+   - Planned migration or replacing legacy APIs → `outcome-oriented-execution`, `migrate-callers-then-delete-legacy-apis`, `sequence-verifiable-units`
+   - Retries, crashes, or concurrent writers → `make-operations-idempotent`, `separate-before-serializing-shared-state`
+   - Debugging, tests, or performance claims → `fix-root-causes`, `prove-it-works`, `test-behavior-not-implementation`, `explain-the-number`
+   - Mechanical edits across >=5 sites → `build-the-lever`
+   - Same premise fails a gate twice → `attack-the-premise`
+3. Read [`tdd.md`](tdd.md): for bug fixes and testable spec requirements, write the focused failing test first, verify it fails for the intended reason, implement the minimal root-cause change at the single entry boundary, and rerun to green. Where a unit test is impractical, record the closest executable check.
+4. Run real verification commands (targeted tests, affected module tests, compile/typecheck). Map each acceptance criterion to observed evidence.
 
-Completion criterion: every new/changed behavior is covered by a passing executable check and all affected module builds/tests pass.
+Completion criterion: every acceptance criterion has passing executable evidence (or an explicit gap note) and all affected builds/tests pass.
 
-## Step 2: Parallel Dual-Track Herdr Review (Hard Cap: 2 Rounds)
+## Step 2: Pre-Review Deslop
 
-Let `<skill-dir>` be the absolute path of the folder containing this `SKILL.md`. Always resolve and pass absolute paths to child terminals.
+Read [`../deslop/SKILL.md`](../deslop/SKILL.md) and clean **only the hunks introduced by this delivery** (never touch pre-existing dirty edits). Strip unnecessary defensive checks, unused compatibility fields/annotations, narration comments, and style clutter inconsistent with local conventions. Run `git diff --check "$BASE" -- <changed-files>` (plus check new untracked files) and rerun verification tests.
 
-Dispatch both read-only reviewers in parallel via Herdr (`hc`; default templates `elder` and `sage`, or override via `.pstack/models.md` if present; consult `hc --skill` / `hc templates` only if a command fails). Never run a correctness reviewer without a paired simplification reviewer.
+Completion criterion: clean diff passing `git diff --check` and all verification tests before reviewers see it.
 
-1. Check `hc ls` to pick unique `--name` values, then launch both in parallel:
-   ```sh
-   hc run --bg --json --name <unique-a> --cwd "$PWD" elder "<brief>"
-   hc run --bg --json --name <unique-b> --cwd "$PWD" sage "<brief>"
-   ```
-   Verify `first_message.sent` is `true` on each (if `false`, run `hc read <id> --lines 30` first instead of blind resend). In every brief: state strict read-only (no repo edits, no nested subagents), only block on real bugs or failing runs in this diff, and include `$HC_TERMINAL_ID` for reporting:
-   - **Reviewer A (`elder` / Correctness & Security)**: read `<skill-dir>/review-correctness.md` in full, audit ONLY added/modified code and cross-module side effects, write report to `/tmp/deliver-review-correctness.md`, and report once via `hc send "$HC_TERMINAL_ID"`.
-   - **Reviewer B (`sage` / Code Quality & Anti-Over-Engineering)**: read `<skill-dir>/review-quality.md` in full plus the repo's `AGENTS.md`, aggressively flag code-judo simplification opportunities, file bloat, over-defensive guards, duplicate fallbacks, unused compatibility fields/annotations, and boundary leaks, write report to `/tmp/deliver-review-quality.md`, and report once via `hc send "$HC_TERMINAL_ID"`.
-2. Wait with one single `hc wait --children all` (no shell loop or `sleep`), read both reports, and immediately clean up both child terminals (`hc kill <id> && hc rm <id>`).
+## Step 3: Parallel Dual-Track Herdr Review (Max 2 Rounds Total)
 
-### Synthesize & Circuit Breaker
+**Size gate**: if the change is <30 net lines or docs/config-only, run single-track `elder` or skip Herdr review and disclose that explicitly in Step 4.
 
-1. Merge and deduplicate findings from A and B.
-2. When A requests a defensive check and B flags over-defense or duplication, solve the invariant **once at the single entry boundary** (`principles/boundary-discipline.md`) instead of bolting guards onto downstream paths.
-3. Fix accepted P0/P1 findings and rerun verification tests.
-4. **Hard circuit breaker (`principles/attack-the-premise.md`)**: run at most **2 autonomous fix-and-rereview rounds**. Pause immediately and present the complexity-vs-risk tradeoff to the user if:
-   - the same area still blocks after round 2, OR
-   - fixing review findings would add >100 net lines to a single file or introduce a new state machine / retry protocol not in the original spec.
+Otherwise read [`herdr-protocol.md`](herdr-protocol.md) and run dual-track review using default templates `elder` and `sage` (check `hc templates` only if a template fails):
 
-Completion criterion: both reviewers pass with zero unresolved P0/P1 blockers (and all spawned Herdr terminals are killed and removed), OR the circuit breaker paused for a human scope decision.
+### Round 1 (Initial Pair)
 
-## Step 3: Deslop & Hygiene
+1. Run pre-flight (`$HC_TERMINAL_ID`), create `$RUN/r1`, and freeze `$RUN/scope.patch` (tracked + untracked + deletions).
+2. Dispatch both read-only reviewers in parallel via `hc run --bg --json --cwd "$PWD"`, passing the **literal** parent address, `$RUN/scope.patch`, `$BASE`, changed file list, and spec/acceptance criteria:
+   - **Reviewer A (`elder` — Correctness & Security)**: read `<skill-dir>/review-correctness.md` in full, audit the diff (including deletions and untracked files) for real bugs, regressions, security issues, and broken contracts; write report to `$RUN/r1/correctness.md` (header: run/round/role/verdict) and report once via `hc send <literal-parent-id>`.
+   - **Reviewer B (`sage` — Code Quality, Anti-Over-Engineering & Spec Alignment)**: read `<skill-dir>/review-quality.md` in full plus the repo's `AGENTS.md`, check (a) spec alignment (missing, extra, or wrong behavior vs acceptance criteria) and (b) structural simplicity / over-defense / duplicate fallbacks / boundary leaks; write report to `$RUN/r1/quality.md` and report once via `hc send <literal-parent-id>`.
+   - **Precedence rule in both briefs**: template pass bar overrides rubric prose — only real bugs, failing checks, spec violations, or newly introduced over-defense/duplication/boundary leaks are `BLOCKED`; out-of-diff refactoring/code-judo is non-blocking follow-up.
+3. Wait per [`herdr-protocol.md`](herdr-protocol.md) until **both** `$RUN/r1/correctness.md` and `$RUN/r1/quality.md` exist and neither recorded `.address` is `working`. Do NOT kill terminals yet if a second round may be needed.
 
-1. Read [`deslop.md`](deslop.md) and clean the full branch/working-tree diff: strip unnecessary defensive checks, unused compatibility stubs, narration comments, and style clutter inconsistent with the repo's `AGENTS.md`.
-2. Run `git diff --check` and rerun the affected test/compile suite after cleanup. Revert any cleanup edit that breaks a check.
+### Synthesize, Budget Gate & Round 2 (At Most 1 Incremental Re-Review)
 
-Completion criterion: diff is minimal, clean, passes `git diff --check`, and passes all verification tests after the final edit.
+1. If either seat failed to produce a valid report, clean up recorded terminals (`hc kill <addr>; hc rm <addr>`) and report **review incomplete** (never `PASS`).
+2. If both seats returned `PASS`, clean up both terminals (`hc kill <addr>; hc rm <addr>`) and proceed to Step 4.
+3. Deduplicate confirmed P0/P1 blockers. When A requests a guard and B flags over-defense, solve the invariant **once at the single entry boundary** (`principles/boundary-discipline.md`).
+4. **Budget circuit breaker (`principles/attack-the-premise.md`) — check BEFORE editing**: if the planned fix would add >100 net lines to a single file or introduce a state machine / retry protocol outside the spec, clean up recorded terminals, **STOP immediately** (do NOT enter Step 4 as done), and present the complexity-vs-risk tradeoff to the user.
+5. Otherwise apply the minimal fix, rerun verification tests, and generate `$RUN/r2/delta.patch` (plus updated `$RUN/r2/scope.patch`).
+6. **Incremental R2**: send `$RUN/r2/delta.patch`, `$RUN/r2/scope.patch`, and the prior findings via `hc send` ONLY to the still-alive seat(s) that were `BLOCKED` in R1 (skip seats that already returned `PASS`; spawn a fresh replacement only if a blocked seat exited). Wait until all R2 reports exist and are idle.
+7. Clean up all recorded terminals (`hc kill <addr>; hc rm <addr>`).
+8. If **any** blocker remains in R2 (old or new), **STOP immediately** (no Round 3) and hand back to the user with both reports and concrete options.
 
 ## Step 4: Handoff
 
-Report concisely with:
-- Goal restated and summary of what changed (clickable file links).
-- Exact verification evidence (commands, test counts, red-to-green / review verdict).
-- Any tradeoffs, deferred items, or recurring mistake classes worth capturing via `/correct`.
+Report concisely:
+- Goal restated, summary of changes (clickable file links), and spec-to-evidence mapping.
+- Verification commands and observed counts, review verdict, and links to `$RUN` reports.
+- Any non-blocking follow-ups, tradeoffs, or recurring mistake classes worth capturing via `/correct`.
 
 Do **not** run `git commit` or `git push` unless the user explicitly requested it.
