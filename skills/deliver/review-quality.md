@@ -24,6 +24,6 @@ Do **not** edit repo files yourself. Follow the parent brief's precedence rule:
 ## Output Format
 
 Write a single concise Markdown report to the path specified by the parent:
-1. Header line: Run ID, round, role (`quality`), and verdict (`PASS` or `BLOCKED`).
+1. Verdict line: `PASS` or `BLOCKED` (role: `quality`).
 2. Blocking findings (`P1`), prioritized by structural impact, each with `file:line`, concrete problem, and simpler remedy.
 3. Non-blocking follow-ups (optional, clearly separated; never block approval).
