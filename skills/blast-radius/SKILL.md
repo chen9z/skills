@@ -1,7 +1,6 @@
 ---
 name: blast-radius
-description: Find downstream breakage beyond the diff and prove the core safety fact by running real code.
-disable-model-invocation: false
+description: Use when asked what a change could break or the blast radius of X; finds downstream breakage beyond grep and proves the core safety fact by running real code.
 ---
 
 # Blast radius
@@ -28,17 +27,12 @@ Step 4 is usually one small script or focused test that calls the exact function
 
 ## Steps
 
-1. Read the change. The diff, the symbols it adds, changes, and deletes, and what it now does differently, including the part the diff doesn't spell out. Inspect the branch commits if present.
+1. Read the change. The diff (including untracked files and deletions), the symbols it adds, changes, and deletes, and what it now does differently, including the part the diff doesn't spell out. Inspect the branch commits if present.
 2. Find the one fact it's safe because of. Most changes that look risky are safe because of a single fact, like "this call only drops already-dead cache entries and does nothing else". Find that fact. If it holds, most risky cases are cleared at once. Spend your time here, not on a long list of maybes.
 3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: lifecycle hooks, async ordering, teardown, retry/redelivery. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another service reading the same bytes, a feature flag, code three hops downstream.
 4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
 5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened.
-6. For a big or wide change, check `hc ls` for unique names and fan out 2 read-only Herdr (`hc`) reviewers in parallel (`elder` and `sage` by default, or `.pstack/models.md` if present; consult `hc --skill` / `hc templates` only on error):
-   ```sh
-   hc run --bg --json --name <unique-a> --cwd "$PWD" elder "<brief>"
-   hc run --bg --json --name <unique-b> --cwd "$PWD" sage "<brief>"
-   ```
-   Verify `first_message.sent` is `true` on each, forbid repo edits and nested subagents, pass `$HC_TERMINAL_ID`, wait with one single `hc wait --children all` (no shell loop or `sleep`), merge their verified findings, and immediately clean up both terminals (`hc kill <id> && hc rm <id>`). Different models catch different real bugs.
+6. Only for a cross-service / shared-contract wide change (or when explicitly asked for cross-verification): follow [`../deliver/herdr-protocol.md`](../deliver/herdr-protocol.md) to fan out 2 read-only Herdr reviewers (`elder` checking downstream consumers/contracts → `$RUN/r1/consumers.md`, `sage` checking lifecycle/retry/state interactions → `$RUN/r1/lifecycle.md`), wait until both reports exist, clean up (`hc kill <addr>; hc rm <addr>`), then prove the key safety fact in the parent session.
 
 ## What to hand back
 

@@ -1,6 +1,14 @@
 ---
 name: rigorous-review
-description: 高标准 Code Review
+description: First-principles ablation audit for a proposed mechanism or design; verifies whether removing each core mechanism changes measured outcomes.
+disable-model-invocation: true
 ---
 
-从第一性原理重新分析，对当前方案做对抗性审查；核心机制必须通过消融实验验证；方案遵循奥卡姆剃刀，代码保持高内聚、低耦合。
+# Rigorous Review (First-Principles & Ablation)
+
+Audit a proposed mechanism, algorithm, or architecture from first principles using Occam's razor and ablation:
+
+1. **State the premise**: list each core mechanism the design introduces and the specific failure mode or metric gain it claims to deliver.
+2. **Adversarial challenge**: question whether simpler existing mechanisms or boundary fixes achieve the same outcome with high cohesion and low coupling.
+3. **Ablation verification**: for each core mechanism, run (or design, if no controlled harness exists) a with-vs-without ablation on the same inputs and report the exact metric delta. If no controlled run is possible in the current environment, mark it explicitly as **unverified** rather than assuming it helps.
+4. **Verdict**: keep only mechanisms whose measured gain justifies their added complexity; recommend deleting the rest.

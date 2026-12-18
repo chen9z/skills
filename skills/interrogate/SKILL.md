@@ -1,41 +1,41 @@
 ---
 name: interrogate
 description: Adversarial review of a design or diff via parallel Herdr reviewers keeping only findings proven by executable runs.
-disable-model-invocation: false
+disable-model-invocation: true
 ---
 
 # Interrogate
 
-Adversaries try to break a change or a design via Herdr (`hc`; run `hc --skill` / `hc templates` if you need exact flags). A finding survives only when a run proves it. Report the findings. Do not apply fixes.
+Adversaries try to break a change or a design via Herdr (`hc`). A finding survives only when an executable run proves it. Report the findings; do not apply fixes to the main workspace.
+
+Follow [`../deliver/herdr-protocol.md`](../deliver/herdr-protocol.md) for pre-flight (`$HC_TERMINAL_ID`), `$RUN` directory creation, literal parent address, `first_message.sent` recovery, multi-turn `hc wait` convergence, and `; hc rm` cleanup.
 
 ## Frame
 
-The scope is what the user names. Otherwise it is the branch diff from its merge base with the base branch, through the working tree. Restate the intent in your own words from the user's message, the commits, and any spec/PR description. Ask the user when the intent is unclear.
+The scope is what the user names. Otherwise it is the branch diff from its merge base with the base branch, through the working tree (including untracked files). Restate the intent in your own words from the user's message, commits, and any spec. Ask the user when the intent is unclear.
 
 ## Fan out (Herdr)
 
-Use default templates `sage` and `elder` (or `.pstack/models.md` if present; consult `hc --skill` / `hc templates` only on error).
+Use default templates `sage` and `elder` (check `hc templates` only if a template fails).
 
-1. For code diffs that need executable repros, prepare an isolated git worktree per adversary (with the scope's uncommitted changes copied in) so adversaries never dirty the main workspace. For a pure design/plan without code edits, pass `--cwd "$PWD"` as read-only.
-2. Check `hc ls` for unique names and dispatch all adversaries in parallel:
-   ```sh
-   hc run --bg --json --name <unique-a> --cwd <worktree-or-pwd> sage "<brief>"
-   hc run --bg --json --name <unique-b> --cwd <worktree-or-pwd> elder "<brief>"
-   ```
-   Verify `first_message.sent` is `true` on each (if `false`, `hc read <id> --lines 30` first). Forbid nested subagents, pass the scope, intent, report path `/tmp/interrogate-<name>.md`, return address `$HC_TERMINAL_ID`, and this brief:
+1. **Prepare isolated environments**:
+   - **Code diff**: create one detached git worktree per adversary under `$RUN/wt-<name>` from the same fixed `HEAD`. Apply uncommitted tracked changes via `git diff --binary HEAD -- <scope>` and copy scoped untracked files (`git ls-files --others --exclude-standard`) into each worktree (do not copy ignored build caches/credentials). Explicitly authorize each adversary to write temporary repro scripts/tests inside its assigned worktree and its report to `$RUN/r1/<name>.md`.
+   - **Pure design/plan (no code edits)**: pass `--cwd "$PWD"` as strict read-only for non-destructive probes only, writing reports to `$RUN/r1/<name>.md` (if a writable prototype is needed, allocate an isolated worktree explicitly).
+2. Dispatch all adversaries in parallel via `hc run --bg --json --cwd "$WORKTREE_OR_PWD"`, passing the **literal** parent address, scope, intent, report path `$RUN/r1/<name>.md`, and this brief:
 
-> Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a prototype or probe the current tree. Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
+> Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a non-destructive probe against the current tree (or prototype inside your assigned worktree). Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
-3. Wait with one single `hc wait --children all` (no shell loop or `sleep`), read every adversary report, then clean up all spawned terminals (`hc kill <id> && hc rm <id>`) and temporary worktrees.
+3. Wait per [`../deliver/herdr-protocol.md`](../deliver/herdr-protocol.md) until **all** adversary reports exist and no recorded `.address` is `working`. Do **NOT** delete worktrees yet.
 
-## Verify
+## Verify (BEFORE Cleanup)
 
-Verify each reported finding by rerunning its command against the current workspace. Keep a finding only when the output shows the failure and the failure breaks the stated intent. Drop the rest. Merge findings that share a root cause.
-
-Adversaries find different failures, so the verdict keeps every verified finding across all adversaries rather than picking only one adversary's list.
+1. For each reported finding, inspect the command and any repro file inside the adversary's worktree first (confirm the code under test was not tampered with).
+2. Rerun the exact command inside that adversary's isolated worktree (never pollute the main workspace). Keep a finding only when the output proves the failure and the failure breaks the stated intent. Archive surviving repro scripts into `$RUN/repro/`. Drop the rest. Merge findings that share a root cause.
+3. If a command cannot run due to missing local environment/dependencies, mark it **unverified** (neither proven nor dismissed).
+4. **After verification finishes**, clean up all spawned terminals (`hc kill <addr>; hc rm <addr>`) and remove temporary worktrees (`git worktree remove --force "$wt"`).
 
 ## Output
 
 - **Intent**: the restatement.
-- **Findings**: for each verified finding, the command, its output, how it breaks the intent, and the adversaries that found it. Say "no verified findings" when none survive.
-- **Dropped**: for each adversary, the count of dropped findings and why.
+- **Findings**: for each verified finding, the command, its output, archived repro path, how it breaks the intent, and which adversaries found it. Say "no verified findings" when none survive.
+- **Unverified / Dropped**: count and reason per adversary.

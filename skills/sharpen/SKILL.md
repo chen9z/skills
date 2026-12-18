@@ -1,7 +1,7 @@
 ---
 name: sharpen
 description: Deepen a task prompt across expert dimensions without executing it.
-disable-model-invocation: false
+disable-model-invocation: true
 ---
 
 I want a deeper version of this task, not a bigger one. Before rewriting it, do four things:

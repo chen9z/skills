@@ -1,7 +1,7 @@
 ---
 name: correct
 description: Eliminate recurring agent mistake classes via architecture, types, lints/CI, tests, and rule tables.
-disable-model-invocation: false
+disable-model-invocation: true
 ---
 
 # Correct
@@ -12,7 +12,9 @@ Assume every contributor is an agent that sees only the files it opened, copies 
 
 ## Find the mistake classes
 
-First, read recent commits, reverts, review comments, agent instruction files (`AGENTS.md` / `CLAUDE.md`), and comments that explain workarounds. Group the mistakes into classes. A class counts once it has happened twice.
+Start from the concrete mistake the user just flagged, plus recent commits, reverts, review comments, agent instruction files (`AGENTS.md` / `CLAUDE.md`), and workaround comments when investigating broader patterns:
+- On a first concrete occurrence with a clear repro, add the minimal regression proof/fix.
+- Once a mistake class has happened twice (or when explicitly asked), promote it to a repo-level structural guardrail.
 
 ## Fix each class at the highest level that works
 
@@ -23,10 +25,10 @@ First, read recent commits, reverts, review comments, agent instruction files (`
 
 ## Fix and prove
 
-Then fix the most frequent classes now, one commit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI. Exceptions go on the offending line with a reason, an expiry date, and a human's approval.
+Implement the smallest effective guardrail for the target class. Prove each new check fails on the past mistake and passes on the fixed code. Run the local verification command (if CI cannot be executed locally, state that honestly). Do **not** run `git commit`, `git push`, or trigger remote CI unless the user explicitly asks.
 
 ## Keep the rule table
 
-Last, keep a table in the agent instruction file (`AGENTS.md` / `CLAUDE.md`) that pairs each rule with what enforces it. When the operator corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.
+Only for judgment calls or constraints not yet mechanically enforced, keep a concise table in the repo's authoritative agent instruction file (`AGENTS.md` / `CLAUDE.md`) pairing each rule with what enforces it. Drop a rule once its mistake can no longer happen.
 
-**Reply:** each class with its evidence, the level you picked, and why a higher level didn't work.
+**Reply:** each class with its evidence, the level you picked, why a higher level didn't work, and proof that the new check catches the past mistake.

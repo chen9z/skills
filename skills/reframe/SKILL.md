@@ -1,7 +1,7 @@
 ---
 name: reframe
 description: Disambiguate a problem, surface verified domain terminology and neighboring-field analogies, and rewrite the brief.
-disable-model-invocation: false
+disable-model-invocation: true
 ---
 
 Teach the operator the expert words for what they are building. Start from their own files, code and description, not a summary.
