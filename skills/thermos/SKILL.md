@@ -22,8 +22,9 @@ Perform a thorough read-only review in the current session across two lenses: **
 - **Intended breakage**: if the stated intent explicitly removes a safeguard or old behavior in a bounded scope, do not flag the intended removal itself — flag only unintended side effects.
 
 ### Code Quality, Simplification & Anti-Over-Engineering
-- **Over-defense & slop**: redundant null/empty checks inside trusted paths, post-hoc guards or duplicate fallbacks that belong at one entry boundary, unused `@Deprecated` / compatibility stubs, speculative flags, or swallowed errors.
-- **Code judo & structure**: complicated logic that can be reframed so branches disappear, feature logic leaking into shared layers, ad-hoc branching/spaghetti, or bespoke helpers duplicating existing utilities.
+- **Delete complexity, don't shuffle it**: push for *code judo* — reframing data shape or state ownership so whole branches, modes, or layers disappear instead of merely moving complexity into a new helper. Prefer direct, boring code over speculative abstractions, thin pass-through wrappers, or unnecessary indirection.
+- **Over-defense & silent fallbacks**: redundant null/empty checks inside trusted paths, post-hoc guards or duplicate fallbacks that belong at one entry boundary, silent fallbacks papering over unclear type/contract boundaries (unnecessary optionality, casts, loosely-shaped maps), unused `@Deprecated` / compatibility stubs, or swallowed errors.
+- **Structural health & boundaries**: ad-hoc conditionals bolted onto busy flows, feature logic leaking into shared layers, bespoke helpers duplicating canonical utilities, or a change pushing a file past ~1000 lines without clear decomposition.
 - **Spec alignment (when a spec/intent is provided)**: missing or partial requirements, unrequested scope creep, or behavior diverging from intent.
 
 ## 3. Blocking Bar
