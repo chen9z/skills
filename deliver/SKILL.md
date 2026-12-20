@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Execute a confirmed requirement, spec, or ticket end-to-end from your CLI session: implement directly with TDD, clean slop before review, fan out parallel cross-model independent review via Herdr (`hc`), and report verified evidence.
 
-Let `<skill-dir>` be the absolute path of this skill folder from the skill list (e.g. `~/.agents/skills/deliver`, do not `realpath`). Do not load sibling files upfront; read [`tdd.md`](tdd.md), [`herdr-protocol.md`](herdr-protocol.md), [`review-correctness.md`](review-correctness.md), [`review-quality.md`](review-quality.md), [`../deslop/SKILL.md`](../deslop/SKILL.md), and triggered `principles/<name>.md` files only when their condition fires.
+Let `<skill-dir>` be the absolute path of this skill folder from the skill list (e.g. `~/.agents/skills/deliver`, do not `realpath`). Do not load sibling files upfront; read [`tdd.md`](tdd.md), [`herdr-protocol.md`](herdr-protocol.md), [`review-correctness.md`](review-correctness.md), [`review-quality.md`](review-quality.md), [`../deslop/SKILL.md`](../deslop/SKILL.md), and [`principles.md`](principles.md) only when their condition fires.
 
 ## Step 0: Frame & Scope
 
@@ -19,14 +19,7 @@ Let `<skill-dir>` be the absolute path of this skill folder from the skill list 
 ## Step 1: Implement & Verify
 
 1. Name the core data shapes and state ownership first before writing stateful or cross-boundary logic.
-2. Load only the triggered `principles/<name>.md` files:
-   - Designing types, state, or module boundaries → `foundational-thinking`, `model-the-domain`, `boundary-discipline`, `type-system-discipline`
-   - Integrating into existing code or removing dead paths → `subtract-before-you-add`, `laziness-protocol`, `minimize-reader-load`, `redesign-from-first-principles`
-   - Planned migration or replacing legacy APIs → `outcome-oriented-execution`, `migrate-callers-then-delete-legacy-apis`, `sequence-verifiable-units`
-   - Retries, crashes, or concurrent writers → `make-operations-idempotent`, `separate-before-serializing-shared-state`
-   - Debugging, tests, or performance claims → `fix-root-causes`, `prove-it-works`, `test-behavior-not-implementation`, `explain-the-number`
-   - Mechanical edits across >=5 sites → `build-the-lever`
-   - Same premise fails a gate twice → `attack-the-premise`
+2. Read [`principles.md`](principles.md) only when the task involves: external-boundary parsing/guard conflicts, concurrent writers or crash-safe idempotency, mechanical edits across >=5 sites, performance/eval claims, or a premise failing a gate twice.
 3. Read [`tdd.md`](tdd.md): for bug fixes and testable spec requirements, write the focused failing test first, verify it fails for the intended reason, implement the minimal root-cause change at the single entry boundary, and rerun to green. Where a unit test is impractical, record the closest executable check.
 4. Run real verification commands (targeted tests, affected module tests, compile/typecheck). Map each acceptance criterion to observed evidence.
 
@@ -60,8 +53,8 @@ Whenever >=1 seat is selected, read [`herdr-protocol.md`](herdr-protocol.md) and
 
 1. If any expected seat failed to produce a valid report, clean up recorded terminals (`hc kill <addr>; hc rm <addr>`) and report **review incomplete** (never `PASS`).
 2. If all expected seats returned `PASS`, clean up recorded terminals (`hc kill <addr>; hc rm <addr>`) and proceed to Step 4.
-3. Deduplicate confirmed P0/P1 blockers. When Seat A requests a guard and Seat B flags over-defense, solve the invariant **once at the single entry boundary** (`principles/boundary-discipline.md`).
-4. **Budget circuit breaker (`principles/attack-the-premise.md`) — check BEFORE editing**: if the planned fix would add >100 net lines to a single file or introduce a state machine / retry protocol outside the spec, clean up recorded terminals, **STOP immediately** (do NOT enter Step 4 as done), and present the complexity-vs-risk tradeoff to the user.
+3. Deduplicate confirmed P0/P1 blockers. When Seat A requests a guard and Seat B flags over-defense, solve the invariant **once at the single entry boundary** (`principles.md#boundary-discipline`).
+4. **Budget circuit breaker (`principles.md#attack-the-premise-repeated-gate-failures`) — check BEFORE editing**: if the planned fix would add >100 net lines to a single file or introduce a state machine / retry protocol outside the spec, clean up recorded terminals, **STOP immediately** (do NOT enter Step 4 as done), and present the complexity-vs-risk tradeoff to the user.
 5. Otherwise apply the minimal fix, rerun verification tests, and create `$RUN/r2`.
 6. **Incremental R2**: set R2 expected seats to ONLY the seat(s) that were `BLOCK` in R1 (skip seats that passed R1). Send the updated diff/file list, prior findings, new report path `$RUN/r2/<role>.md`, and literal parent address via `hc send --wait` to each still-alive blocked seat (spawn a fresh replacement only if a blocked seat exited). Wait per [`herdr-protocol.md`](herdr-protocol.md) until all R2 expected seats finish in `done` or `idle` with valid R2 reports.
 7. Clean up all recorded terminals (`hc kill <addr>; hc rm <addr>`).

@@ -1,6 +1,7 @@
 ---
 name: architect
 description: Use before writing code that crosses module boundaries; sketches two competing type and module boundary shapes to pick the cleanest ownership.
+disable-model-invocation: true
 ---
 
 # Architect
