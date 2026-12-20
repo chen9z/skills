@@ -1,6 +1,6 @@
 # Shared Herdr Fan-Out Protocol
 
-Minimal operational contract for Herdr-backed review skills (`deliver`, `interrogate`, `blast-radius`). Run `hc --skill` or `hc templates` only when an `hc` command fails.
+Minimal operational contract for Herdr-backed review skills (`deliver`, `interrogate`). Run `hc --skill` or `hc templates` only when an `hc` command fails.
 
 1. **Pre-flight & isolation**: verify `$HC_TERMINAL_ID` is non-empty (else stop — do not spawn orphan terminals). Create an isolated run dir (`RUN=$(mktemp -d /tmp/skills-review.XXXXXXXX)` and `mkdir -p "$RUN/r1"`), then reuse the **literal** `$RUN` path and **literal** parent address in all later commands and briefs (never unexpanded `$HC_TERMINAL_ID` in single quotes).
 2. **Scope**: confirm the target diff is non-empty before spawning. Pass each reviewer the exact commit range (`A..B`) or base ref + changed/untracked file list (excluding pre-existing dirty files) plus any spec. Do not edit repo files while reviewers are running.
