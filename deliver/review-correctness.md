@@ -28,6 +28,6 @@ If the stated intent of the change is explicitly to remove a safeguard, feature 
 ## Output Format
 
 Write a single concise Markdown report to the path specified by the parent:
-1. Verdict line: `PASS` or `BLOCKED` (role: `correctness`).
+1. Verdict line: `PASS` or `BLOCK` (role: `correctness`).
 2. Blocking findings (`P0` / `P1`): for each, cite exact `file:line`, concrete trigger path, actual impact, and minimal fix.
 3. Non-blocking notes (optional, clearly separated; never block approval).

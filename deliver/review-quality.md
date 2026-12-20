@@ -18,12 +18,12 @@ Push for **code judo**: structural reframings that preserve behavior while delet
 ## Blocking Bar (Read-Only)
 
 Do **not** edit repo files yourself. Follow the parent brief's precedence rule:
-- **BLOCKED (`P1`)**: clear spec violation, newly introduced over-defense or duplicate boundary fallbacks, clear architectural boundary leak, unjustified spaghetti/file-bloat regression introduced by this diff, or violation of documented repo rules (`AGENTS.md`).
+- **BLOCK (`P1`)**: clear spec violation, newly introduced over-defense or duplicate boundary fallbacks, clear architectural boundary leak, unjustified spaghetti/file-bloat regression introduced by this diff, or violation of documented repo rules (`AGENTS.md`).
 - **Non-blocking follow-up**: out-of-diff refactoring opportunities, pre-existing file size/debt, or stylistic preferences. Do not block approval on out-of-diff redesigns.
 
 ## Output Format
 
 Write a single concise Markdown report to the path specified by the parent:
-1. Verdict line: `PASS` or `BLOCKED` (role: `quality`).
+1. Verdict line: `PASS` or `BLOCK` (role: `quality`).
 2. Blocking findings (`P1`), prioritized by structural impact, each with `file:line`, concrete problem, and simpler remedy.
 3. Non-blocking follow-ups (optional, clearly separated; never block approval).
