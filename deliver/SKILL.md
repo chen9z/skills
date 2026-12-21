@@ -48,7 +48,7 @@ Every brief holds:
 
 Round 2, at most once: fix the blockers, take a new snapshot, and send only the seats that blocked their findings and `git diff $SNAP1 $SNAP2`. They check whether those blockers are resolved and whether the fix introduced a new bug.
 
-When blockers remain after round 2, or a fix would add over ~100 lines to one file or a mechanism the request did not ask for, take the smaller fix or none and hand off with it listed as unresolved. A seat without a valid report makes the review incomplete, never `PASS`.
+When blockers remain after round 2, or a fix would add over ~100 lines to one file or a mechanism the request did not ask for, take the smaller fix or none and hand off with it listed as unresolved.
 
 ## 4. Handoff
 

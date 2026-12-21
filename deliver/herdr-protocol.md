@@ -1,9 +1,7 @@
-# Shared Herdr Fan-Out Protocol
+# Herdr fan-out
 
-Minimal operational contract for Herdr-backed review skills (`deliver`, `interrogate`). Run `hc --skill` or `hc templates` only when an `hc` command fails.
+Run inside an hc terminal (`$HC_TERMINAL_ID` set), so seats are your children.
 
-1. **Pre-flight & isolation**: verify `$HC_TERMINAL_ID` is non-empty (else stop — do not spawn orphan terminals). Create an isolated run dir (`RUN=$(mktemp -d /tmp/skills-review.XXXXXXXX)` and `mkdir -p "$RUN/r1"`), then reuse the **literal** `$RUN` path and **literal** parent address in all later commands and briefs (never unexpanded `$HC_TERMINAL_ID` in single quotes).
-2. **Scope**: confirm the target diff is non-empty before spawning. Pass each reviewer a fixed range (`A..B`, or the caller's snapshot) and the changed file list (excluding pre-existing dirty files) plus the request.
-3. **Dispatch & R2 reuse**: launch expected seats in parallel via `hc run --bg --json --cwd <dir> <template> "<brief>"` and record each `.address`. Each brief includes the literal parent address, a unique report path (`$RUN/r<N>/<role>.md`), and an instruction to send one `hc send <parent>` when done. For Round 2 reuse of a still-alive seat, use `hc send --wait <addr> "<brief>"` pointing to `$RUN/r2/<role>.md`.
-4. **Wait & completion gate**: run **one** `hc wait --children all` (or `hc wait <addr>`) per tool call — never `sleep` or a shell loop. Because `hc wait` returns early on any message or timeout, inspect messages and `hc get --json <addr>`, and keep issuing a new `hc wait` only while an expected seat is still `working`. Finished states are `done` or `idle`. If a seat stops without writing its report, check `hc read <addr> --lines 30` once (remind once if output is on screen); otherwise treat as **review incomplete** (never `PASS`).
-5. **Cleanup**: clean up **only** the `.address` values recorded for this run using a semicolon so already-exited seats are still removed: `hc kill <addr>; hc rm <addr>`. Never sweep unrelated terminals from `hc ls`.
+1. `RUN=$(mktemp -d /tmp/skills-review.XXXXXXXX)`; each report goes to `$RUN/r<N>/<role>.md`.
+2. Launch seats in parallel with `hc run --bg --json --cwd <dir> <template> "<brief>"` and record each `.address`. For round 2, send to a seat that is still alive: `hc send --wait <addr> "<brief>"`.
+3. Wait with `hc wait --children all`. It also returns when a seat sends you a message: read it, then wait again until no seat is `working`. A seat that finished without its report makes the review incomplete, never `PASS`.
