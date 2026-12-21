@@ -6,65 +6,56 @@ disable-model-invocation: true
 
 # Deliver
 
-Execute a confirmed requirement, spec, or ticket end-to-end from your CLI session: implement directly with TDD, clean slop before review, fan out parallel cross-model independent review via Herdr (`hc`), and report verified evidence.
+Take a request to a verified handoff without stopping: implement with tests, clean the diff, get independent Herdr (`hc`) review, report evidence. Stop to ask only when the target is ambiguous or before an irreversible action (deleting data, force-pushing a shared branch, publishing).
 
-Let `<skill-dir>` be the absolute path of this skill folder from the skill list (e.g. `~/.agents/skills/deliver`, do not `realpath`). Do not load sibling files upfront; read [`tdd.md`](tdd.md), [`herdr-protocol.md`](herdr-protocol.md), [`review-correctness.md`](review-correctness.md), [`review-quality.md`](review-quality.md), [`../deslop/SKILL.md`](../deslop/SKILL.md), and [`principles.md`](principles.md) only when their condition fires.
+Let `<skill-dir>` be this skill folder's path as listed (e.g. `~/.agents/skills/deliver`; do not `realpath`).
 
-## Step 0: Frame & Scope
+## 0. Frame
 
-1. Restate the user's goal, acceptance criteria, out-of-scope boundaries, and the smallest change that meets it.
-2. Read the repo's `AGENTS.md` / `CLAUDE.md` (if present) and any referenced spec or ticket (from `/to-spec`, `/to-tickets`, or `.scratch/`). If the target is ambiguous, ask before editing.
-3. Pin the repo root, base ref (`$BASE`), and any pre-existing dirty files before editing so later cleanup never touches the user's unrelated work. If sitting directly on a shared main branch (`main` / `master`), flag it before starting.
+Restate the goal, what is out of scope, and the smallest change that meets it. Read the repo's `AGENTS.md` / `CLAUDE.md` and any spec the user points to. Record the base ref (`$BASE`) and the files already dirty, so nothing later touches them.
 
-## Step 1: Implement & Verify
+## 1. Implement
 
-1. Name the core data shapes and state ownership first before writing stateful or cross-boundary logic.
-2. Read [`principles.md`](principles.md) only when the task involves: external-boundary parsing/guard conflicts, concurrent writers or crash-safe idempotency, mechanical edits across >=5 sites, performance/eval claims, or a premise failing a gate twice.
-3. Read [`tdd.md`](tdd.md): for bug fixes and testable spec requirements, write the focused failing test first, verify it fails for the intended reason, implement the minimal root-cause change at the single entry boundary, and rerun to green. Where a unit test is impractical, record the closest executable check.
-4. Run real verification commands (targeted tests, affected module tests, compile/typecheck). Map each acceptance criterion to observed evidence.
+Name the data shapes and who owns each piece of state before writing stateful or cross-module code. Where behavior is testable, write the failing test first, confirm it fails for the intended reason, then make the smallest change that passes. Run the affected tests, build and lint.
 
-Completion criterion: every acceptance criterion has passing executable evidence (or an explicit gap note) and all affected builds/tests pass.
+Done when every point of the request has passing evidence, or a note on why it has none.
 
-## Step 2: Pre-Review Deslop
+## 2. Deslop
 
-Read [`../deslop/SKILL.md`](../deslop/SKILL.md) and clean **only the hunks introduced by this delivery** (never touch pre-existing dirty edits). Strip unnecessary defensive checks, unused compatibility fields/annotations, narration comments, and style clutter inconsistent with local conventions. Run `git diff --check "$BASE" -- <changed-files>` (plus check new untracked files) and rerun verification tests.
+Apply [`../deslop/SKILL.md`](../deslop/SKILL.md) to the hunks this delivery introduced, then rerun the checks.
 
-Completion criterion: clean diff passing `git diff --check` and all verification tests before reviewers see it.
+## 3. Review
 
-## Step 3: Herdr Independent Review (Max 2 Rounds Total)
+Seats by changed lines (added + deleted, untracked files included):
+- 0: docs or config only, no behavior change.
+- 1 (`elder`): under 30 lines, not touching auth, concurrency, data migration or external contracts.
+- 2 (`elder` + `sage`): everything else.
 
-**Size gate** — count scoped **changed lines** (`added + deleted`, including untracked new files):
-- **0 seats (skip)**: docs/config-only edits with no behavior change (disclose explicitly in Step 4).
-- **1 seat (`elder` only)**: <30 changed lines and not touching auth, concurrency, data migrations, or external contracts.
-- **2 seats (`elder` + `sage`)**: all other changes.
+Dispatch, wait and collect per [`herdr-protocol.md`](herdr-protocol.md). Each round reviews a fixed snapshot, so you can keep fixing while seats run:
 
-Whenever >=1 seat is selected, read [`herdr-protocol.md`](herdr-protocol.md) and run the same protocol, completion gate, budget breaker, and cleanup for the round's expected seat(s) (default templates `elder` and `sage`; check `hc templates` only if a template fails):
+```sh
+idx=$(mktemp); cp "$(git rev-parse --git-path index)" "$idx"
+GIT_INDEX_FILE=$idx git add -A -- <changed-files>
+SNAP=$(git commit-tree "$(GIT_INDEX_FILE=$idx git write-tree)" -p HEAD -m review-snapshot); rm "$idx"
+```
 
-### Round 1 (Initial Expected Seat(s))
+Every brief holds:
+- **Code**: `git diff $BASE $SNAP -- <changed-files>`; read files with `git show $SNAP:<path>`, not the working tree.
+- **Request**: the user's own words and their answers to your questions, quoted verbatim, or the path of the spec they gave. Missing or extra behavior is judged against this.
+- **Your decisions**: behavior you added that the request did not ask for, listed as such. Findings against them are non-blocking.
+- **Rubric**: `elder` reads `<skill-dir>/review-correctness.md`; `sage` reads `<skill-dir>/review-quality.md` plus the repo's `AGENTS.md`. The template pass bar overrides rubric prose: only real bugs, failing checks, violations of the request, or newly introduced over-defense, duplication or boundary leaks block; refactoring outside the diff does not.
+- **Report path**: `$RUN/r<N>/<role>.md`.
 
-1. Run pre-flight (`$HC_TERMINAL_ID`), create `$RUN/r1`, and confirm the scoped diff is non-empty per [`herdr-protocol.md`](herdr-protocol.md) (excluding pre-existing dirty files recorded in Step 0).
-2. Dispatch the expected read-only seat(s) in parallel via `hc run --bg --json --cwd "$PWD"`, passing the literal parent address, base ref / changed & untracked file list, and spec/acceptance criteria:
-   - **Seat A (`elder` — Correctness & Security)**: read `<skill-dir>/review-correctness.md` in full, audit the diff (including deletions and untracked files) for real bugs, regressions, security issues, and broken contracts; write report to `$RUN/r1/correctness.md` and send `hc send <literal-parent-id>` once done.
-   - **Seat B (`sage` — Code Quality, Anti-Over-Engineering & Spec Alignment)** (2-seat mode only): read `<skill-dir>/review-quality.md` in full plus the repo's `AGENTS.md`, check (a) spec alignment (missing, extra, or wrong behavior vs acceptance criteria) and (b) structural simplicity / over-defense / duplicate fallbacks / boundary leaks; write report to `$RUN/r1/quality.md` and send `hc send <literal-parent-id>` once done.
-   - **Precedence rule in every brief**: template pass bar overrides rubric prose — only real bugs, failing checks, spec violations, or newly introduced over-defense/duplication/boundary leaks are `BLOCK`; out-of-diff refactoring/code-judo is non-blocking follow-up.
-3. Wait per [`herdr-protocol.md`](herdr-protocol.md) until every expected R1 seat finishes in `done` or `idle` with a valid report. Do NOT kill terminals yet if a second round may be needed.
+Round 2, at most once: fix the blockers, take a new snapshot, and send only the seats that blocked their findings and `git diff $SNAP1 $SNAP2`. They check whether those blockers are resolved and whether the fix introduced a new bug.
 
-### Synthesize, Budget Gate & Round 2 (At Most 1 Incremental Re-Review)
+When blockers remain after round 2, or a fix would add over ~100 lines to one file or a mechanism the request did not ask for, take the smaller fix or none and hand off with it listed as unresolved. A seat without a valid report makes the review incomplete, never `PASS`.
 
-1. If any expected seat failed to produce a valid report, clean up recorded terminals (`hc kill <addr>; hc rm <addr>`) and report **review incomplete** (never `PASS`).
-2. If all expected seats returned `PASS`, clean up recorded terminals (`hc kill <addr>; hc rm <addr>`) and proceed to Step 4.
-3. Deduplicate confirmed P0/P1 blockers. When Seat A requests a guard and Seat B flags over-defense, solve the invariant **once at the single entry boundary** (`principles.md#boundary-discipline`).
-4. **Budget circuit breaker (`principles.md#attack-the-premise-repeated-gate-failures`) — check BEFORE editing**: if the planned fix would add >100 net lines to a single file or introduce a state machine / retry protocol outside the spec, clean up recorded terminals, **STOP immediately** (do NOT enter Step 4 as done), and present the complexity-vs-risk tradeoff to the user.
-5. Otherwise apply the minimal fix, rerun verification tests, and create `$RUN/r2`.
-6. **Incremental R2**: set R2 expected seats to ONLY the seat(s) that were `BLOCK` in R1 (skip seats that passed R1). Send the updated diff/file list, prior findings, new report path `$RUN/r2/<role>.md`, and literal parent address via `hc send --wait` to each still-alive blocked seat (spawn a fresh replacement only if a blocked seat exited). Wait per [`herdr-protocol.md`](herdr-protocol.md) until all R2 expected seats finish in `done` or `idle` with valid R2 reports.
-7. Clean up all recorded terminals (`hc kill <addr>; hc rm <addr>`).
-8. If any R2 expected seat fails to produce a valid report, report **review incomplete**. If **any** blocker remains in R2 (old or new), **STOP immediately** (no Round 3) and hand back to the user with the reports and concrete options.
+## 4. Handoff
 
-## Step 4: Handoff
+Report:
+- What changed (file links) and the evidence for each point of the request.
+- Commands run with their counts; verdicts per round, seats used, the `$RUN` path; anything unresolved or not re-reviewed.
+- Your own decisions from step 3, so the user can drop any.
+- Working directly on `main` / `master`, if so; recurring mistake classes worth `/correct`.
 
-Report concisely:
-- Goal restated, summary of changes (clickable file links), and spec-to-evidence mapping.
-- Verification commands and observed counts, review verdict (explicitly noting if skipped, 1-seat, or which seat ran R1 only), and links to `$RUN` reports.
-- Any non-blocking follow-ups, tradeoffs, or recurring mistake classes worth capturing via `/correct`.
-
-Do **not** run `git commit` or `git push` unless the user explicitly requested it.
+Do not commit or push unless asked.
