@@ -46,7 +46,7 @@ Whenever >=1 seat is selected, read [`herdr-protocol.md`](herdr-protocol.md) and
 2. Dispatch the expected read-only seat(s) in parallel via `hc run --bg --json --cwd "$PWD"`, passing the literal parent address, base ref / changed & untracked file list, and spec/acceptance criteria:
    - **Seat A (`elder` — Correctness & Security)**: read `<skill-dir>/review-correctness.md` in full, audit the diff (including deletions and untracked files) for real bugs, regressions, security issues, and broken contracts; write report to `$RUN/r1/correctness.md` and send `hc send <literal-parent-id>` once done.
    - **Seat B (`sage` — Code Quality, Anti-Over-Engineering & Spec Alignment)** (2-seat mode only): read `<skill-dir>/review-quality.md` in full plus the repo's `AGENTS.md`, check (a) spec alignment (missing, extra, or wrong behavior vs acceptance criteria) and (b) structural simplicity / over-defense / duplicate fallbacks / boundary leaks; write report to `$RUN/r1/quality.md` and send `hc send <literal-parent-id>` once done.
-   - **Same bar in every brief**: both seats judge `PASS` / `BLOCK` by `<skill-dir>/verdict.md`; name it in each brief, R2 included, together with the spec's out-of-scope list.
+   - **Precedence rule in every brief**: template pass bar overrides rubric prose — only real bugs, failing checks, spec violations, or newly introduced over-defense/duplication/boundary leaks are `BLOCK`; out-of-diff refactoring/code-judo is non-blocking follow-up.
 3. Wait per [`herdr-protocol.md`](herdr-protocol.md) until every expected R1 seat finishes in `done` or `idle` with a valid report. Do NOT kill terminals yet if a second round may be needed.
 
 ### Synthesize, Budget Gate & Round 2 (At Most 1 Incremental Re-Review)
