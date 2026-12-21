@@ -1,6 +1,6 @@
 # Correctness & Security Review Rubric
 
-Use this rubric for a deep security and correctness audit of a change.
+Use this rubric for a deep security and correctness audit of a change. What blocks is decided by [`verdict.md`](verdict.md).
 
 ## Scope
 
@@ -20,14 +20,6 @@ Verify feature flags, tenant isolation, and internal/external gates cannot leak 
 ### Intended Breakage
 If the stated intent of the change is explicitly to remove a safeguard, feature flag, or behavior AND the scope is well constrained, do not flag the intended change itself as a bug. Flag it only if unintended side effects or under-weighted risks remain.
 
-### Over-Reporting & Calibration
-- Report P0 (severe failure, data loss/corruption, security/isolation breach) and P1 (verified contract violation, real regression, broken test/build, spec mismatch).
-- Never inflate cosmetic nits or hypothetical edge cases into P0/P1.
-- Never report issues with unfinished research when you have access to the codebase — trace the caller/callee yourself to confirm before reporting.
-
 ## Output Format
 
-Write a single concise Markdown report to the path specified by the parent:
-1. Verdict line: `PASS` or `BLOCK` (role: `correctness`).
-2. Blocking findings (`P0` / `P1`): for each, cite exact `file:line`, concrete trigger path, actual impact, and minimal fix.
-3. Non-blocking notes (optional, clearly separated; never block approval).
+Write a single concise Markdown report to the path specified by the parent, in the form [`verdict.md`](verdict.md) gives (role: `correctness`).

@@ -29,12 +29,9 @@ Perform a thorough read-only review in the current session across two lenses: **
 
 ## 3. Blocking Bar
 
-- **BLOCK (`P0` / `P1`)**: real bugs, regressions, security/data risks, broken contracts or builds, clear spec violations, newly introduced over-defense/duplicate fallbacks/boundary leaks, or violations of documented repo rules.
-- **Non-blocking**: out-of-diff refactoring, pre-existing debt, cosmetic nits, or hypothetical edge cases. Never inflate nits into blockers.
+- Judge `PASS` / `BLOCK` by [`../deliver/verdict.md`](../deliver/verdict.md), the bar every reviewer shares.
 - When correctness wants a guard and quality flags over-defense, recommend solving the invariant **once at the single entry boundary**.
 
 ## 4. Output
 
-Lead with the unified verdict (`PASS` or `BLOCK`), then:
-1. **Blocking findings (`P0` / `P1`)**: exact `file:line`, concrete trigger or structural problem, real impact, and minimal fix.
-2. **Non-blocking notes** (optional, brief, clearly separated from blockers).
+Report in the form [`../deliver/verdict.md`](../deliver/verdict.md) gives: one verdict covering both lenses.

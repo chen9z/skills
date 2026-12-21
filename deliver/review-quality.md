@@ -1,6 +1,6 @@
 # Code Quality, Simplification & Anti-Over-Engineering Rubric
 
-Use this rubric for a strict read-only review focused on structural simplicity, maintainability, boundary cleanliness, and eliminating AI over-engineering.
+Use this rubric for a strict read-only review focused on structural simplicity, maintainability, boundary cleanliness, and eliminating AI over-engineering. What blocks is decided by [`verdict.md`](verdict.md).
 
 ## Core Standard
 
@@ -15,15 +15,6 @@ Push for **code judo**: structural reframings that preserve behavior while delet
 5. **Type & contract clarity**: unnecessary optionality, casts, or loosely-shaped maps obscuring invariants that an explicit type or boundary check makes clean.
 6. **Spec alignment (when a spec/ticket is provided)**: requirements missing or partial, unrequested scope creep, or behavior diverging from the spec.
 
-## Blocking Bar (Read-Only)
-
-Do **not** edit repo files yourself. Follow the parent brief's precedence rule:
-- **BLOCK (`P1`)**: clear spec violation, newly introduced over-defense or duplicate boundary fallbacks, clear architectural boundary leak, unjustified spaghetti/file-bloat regression introduced by this diff, or violation of documented repo rules (`AGENTS.md`).
-- **Non-blocking follow-up**: out-of-diff refactoring opportunities, pre-existing file size/debt, or stylistic preferences. Do not block approval on out-of-diff redesigns.
-
 ## Output Format
 
-Write a single concise Markdown report to the path specified by the parent:
-1. Verdict line: `PASS` or `BLOCK` (role: `quality`).
-2. Blocking findings (`P1`), prioritized by structural impact, each with `file:line`, concrete problem, and simpler remedy.
-3. Non-blocking follow-ups (optional, clearly separated; never block approval).
+Write a single concise Markdown report to the path specified by the parent, in the form [`verdict.md`](verdict.md) gives (role: `quality`).
